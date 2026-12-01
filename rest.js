@@ -1,0 +1,21 @@
+(function(root){
+'use strict';
+const KEY='rising.rest.v1';
+function start(seconds,label='',origin='',now=Date.now()){const duration=Math.max(1,Math.min(3600,Math.round(Number(seconds)||0)));return {duration,label:String(label).slice(0,100),origin:String(origin),end:now+duration*1000,paused:null};}
+function left(t,now=Date.now()){return t?Math.max(0,t.paused===null?Math.ceil((t.end-now)/1000):t.paused):0;}
+function toggle(t,now=Date.now()){if(!t||!left(t,now))return t;return t.paused===null?{...t,paused:left(t,now)}:{...t,end:now+t.paused*1000,paused:null};}
+function extend(t,seconds=30,now=Date.now()){if(!t)return null;const remain=Math.min(3600,left(t,now)+seconds);return {...t,duration:Math.min(3600,Math.max(t.duration,remain)),end:now+remain*1000,paused:t.paused===null?null:remain};}
+function valid(t){return !!t&&Number.isFinite(t.end)&&Number.isFinite(t.duration)&&t.duration>=1&&t.duration<=3600&&(t.paused===null||Number.isInteger(t.paused)&&t.paused>=0&&t.paused<=3600)&&typeof t.label==='string'&&typeof t.origin==='string';}
+function clock(n){return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
+function mount(el,{storage=window.localStorage,now=()=>Date.now(),vibrate=()=>navigator.vibrate?.(150)}={}){
+ let t=null,announced=false;try{const raw=JSON.parse(storage.getItem(KEY)||'null');if(valid(raw))t=raw;}catch{}
+ const q=s=>el.querySelector(s);
+ function persist(){try{if(t)storage.setItem(KEY,JSON.stringify(t));else storage.removeItem(KEY);}catch{}}
+ function paint(){el.hidden=!t;if(!t)return;const n=left(t,now()),ended=n===0;q('[data-rest-label]').textContent=ended?'Repos terminé':t.paused!==null?'Repos en pause':t.label||'Repos';q('[data-rest-time]').textContent=clock(n);q('[data-rest-toggle]').textContent=t.paused!==null?'Reprendre':'Pause';q('[data-rest-toggle]').disabled=ended;q('[data-rest-skip]').textContent=ended?'Fermer':'Passer';q('[data-rest-progress]').style.width=Math.min(100,n/t.duration*100)+'%';el.classList.toggle('finished',ended);if(ended&&!announced){announced=true;q('[data-rest-status]').textContent='Repos terminé';try{vibrate();}catch{}}else if(!ended){announced=false;q('[data-rest-status]').textContent='';}}
+ function set(next){t=next;announced=false;persist();paint();}
+ el.addEventListener('click',ev=>{const btn=ev.target.closest('[data-rest-toggle],[data-rest-add],[data-rest-skip]');if(!btn)return;if(btn.hasAttribute('data-rest-toggle'))set(toggle(t,now()));else if(btn.hasAttribute('data-rest-add'))set(extend(t,30,now()));else set(null);});
+ const interval=setInterval(paint,250);document.addEventListener('visibilitychange',paint);paint();
+ return {start:(seconds,label,origin)=>set(start(seconds,label,origin,now())),cancel:origin=>{if(t&&t.origin===origin)set(null);},clear:()=>set(null),get:()=>t,paint,destroy:()=>{clearInterval(interval);document.removeEventListener('visibilitychange',paint);}};
+}
+const api={start,left,toggle,extend,valid,clock,mount};if(typeof module!=='undefined')module.exports=api;else root.RisingRest=api;
+})(typeof window!=='undefined'?window:globalThis);
