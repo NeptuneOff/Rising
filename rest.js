@@ -7,7 +7,8 @@ function toggle(t,now=Date.now()){if(!t||!left(t,now))return t;return t.paused==
 function extend(t,seconds=30,now=Date.now()){if(!t)return null;const remain=Math.min(3600,left(t,now)+seconds);return {...t,duration:Math.min(3600,Math.max(t.duration,remain)),end:now+remain*1000,paused:t.paused===null?null:remain};}
 function valid(t){return !!t&&Number.isFinite(t.end)&&Number.isFinite(t.duration)&&t.duration>=1&&t.duration<=3600&&(t.paused===null||Number.isInteger(t.paused)&&t.paused>=0&&t.paused<=3600)&&typeof t.label==='string'&&typeof t.origin==='string';}
 function clock(n){return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
-function mount(el,{storage=window.localStorage,now=()=>Date.now(),vibrate=()=>navigator.vibrate?.(150)}={}){
+function mount(el,{storage,now=()=>Date.now(),vibrate=()=>navigator.vibrate?.(150)}={}){
+ if(!storage){try{storage=window.localStorage;}catch{storage={getItem:()=>null,setItem(){},removeItem(){}};}}
  let t=null,announced=false;try{const raw=JSON.parse(storage.getItem(KEY)||'null');if(valid(raw))t=raw;}catch{}
  const q=s=>el.querySelector(s);
  function persist(){try{if(t)storage.setItem(KEY,JSON.stringify(t));else storage.removeItem(KEY);}catch{}}
