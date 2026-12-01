@@ -1,0 +1,25 @@
+# RISING
+Application de suivi et programmation du street lifting All4. Site statique en français, responsive, sans compte ni dépendance externe.
+
+## GitHub Pages
+1. Créer un dépôt GitHub nommé `Rising`.
+2. Décompresser l'archive et déposer **les fichiers à la racine** du dépôt (index.html doit être à la racine).
+3. Settings → Pages → Build and deployment → Deploy from a branch → `main` / `(root)` → Save.
+4. Ouvrir l'adresse fournie par GitHub Pages, typiquement `https://<pseudo>.github.io/Rising/`.
+5. Sur téléphone, ajouter le site à l'écran d'accueil si le navigateur le permet. Après un premier chargement réussi, l'app dispose d'un cache hors connexion sur HTTPS.
+
+## Utilisation
+- Réglages : 1RM, poids de corps, incréments, objectifs, date cible et contenu des blocs modifiables. Par défaut : 30 novembre 2026 → 13 février 2027, All4 355 kg / cible 400 kg, SBD 410 kg.
+- Séances : saisir chaque série réellement effectuée, RPE compris, puis valider. Une série validée peut être retirée puis ressaisie. La première validation fige la prescription de la séance pour conserver l'historique.
+- Journal : filtres par mouvement, volume, estimation Epley (1–10 reps), validation manuelle d'un nouveau record depuis un single supérieur au record en cours, export CSV.
+- Le mode compétition déroule les phases selon la date ; le mode développement fonctionne sans échéance. Aucune semaine de deload forcée. Autorégulation bornée basée sur les derniers blocs complets du même type (RPE et reps) ; après deux expositions difficiles, réduction du volume de ce bloc. Le sommeil et la fatigue sont enregistrés pour l'analyse, pas comme contrôleurs automatiques. Le moteur ne prescrit pas de tentative maximale automatique.
+- La charge est calculée sur PDC + lest pour les mouvements lestés, uniquement sur la barre pour les autres. Le pas par défaut est 1,25 kg au muscle-up et 2,5 kg ailleurs. Le taper réduit les séries et exclut le SBD secondaire.
+
+## Sauvegarde
+Les données sont privées au navigateur/appareil via localStorage. Elles ne sont pas synchronisées avec GitHub, ni entre téléphone et PC. Export JSON dans Réglages pour sauvegarder et transférer ; import JSON remplace les données après confirmation. L'effacement des données navigateur efface le journal local. GitHub Pages est un hébergement public du code, pas des données d'entraînement.
+
+## Validation scientifique
+Les sources et les limites sont disponibles dans Réglages → Méthode et sources. Les règles numériques sont des choix de conception à affiner sur le suivi individuel, non une méthode validée spécifiquement en All4. Le logiciel n'est pas un dispositif de diagnostic médical.
+
+## Tests du moteur
+`node tests.js` (Node.js). Pour visualiser en local : `python -m http.server 8000`, puis ouvrir `http://localhost:8000`.
