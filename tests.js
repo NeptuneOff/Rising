@@ -12,3 +12,11 @@ const withOffer={...a,blocks:[...a.blocks,offer]},pr=E.offerAttempt(normalized,w
 assert.equal(E.offerAttempt(normalized,{...a,phase:{...a.phase,days:12}},b,{kg:b.kg,reps:1,rpe:7}),null);
 assert.equal(E.offerAttempt({...normalized,prAttempts:false},a,b,{kg:b.kg,reps:1,rpe:7}),null);
 console.log('Tests calendrier, séances complètes, warm-up et PR : OK');
+
+const R=require('./rest.js');let timer=R.start(180,'Squat','s1',1000);
+assert.equal(R.left(timer,61000),120);timer=R.toggle(timer,61000);assert.equal(R.left(timer,1000000),120);
+timer=R.toggle(timer,200000);assert.equal(R.left(timer,230000),90);timer=R.extend(timer,30,230000);assert.equal(R.left(timer,230000),120);
+assert.equal(R.left(timer,350000),0);assert.equal(R.clock(125),'2:05');assert.equal(R.valid(timer),true);
+assert.equal(R.valid({duration:-10}),false);assert.equal(R.valid(JSON.parse(JSON.stringify(timer))),true);
+assert.equal(E.offerAttempt(normalized,a,b,{kg:b.kg,reps:1,rpe:null}),null);
+console.log('Tests chrono : OK');
