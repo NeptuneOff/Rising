@@ -6,6 +6,7 @@ const LEST=new Set(MOVES.slice(0,3));
 const DAYS=['Lundi','Mardi','Jeudi','Samedi'];
 const OFFSETS=[0,1,3,5];
 const DEFAULTS={mode:'competition',start:'2026-11-30',competition:'2027-02-13',bw:75,goal:400,adaptive:true,sbd:true,records:[20,85,110,140,130,140],steps:[1.25,2.5,2.5,2.5,2.5,2.5],targets:[25,95,120,160],adjustments:[0,0,0,0,0,0],overrides:{}};
+const PHASE_DEFAULTS={intensify:53,peak:25,taper:10,rest:3};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const date=s=>new Date(s+'T12:00:00Z');
@@ -17,29 +18,29 @@ const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.is
 const monday=s=>add(s,-((date(s).getUTCDay()+6)%7));
 const block=(id,move,kind,sets,reps,pct,rpe,rest,role)=>({id,move,kind,sets,reps,pct,rpe,rest,role});
 const TEMPLATE=[
- {title:'Traction force',blocks:[block('mu-vol','Muscle-up','Volume technique',3,2,.85,7,3,'volume'),block('tr-single','Traction','Top single',1,1,.90,7.5,4,'single'),block('tr-force','Traction','Back-off force',3,3,.82,8,4,'force'),block('tr-vol-a','Traction','Back-off volume',2,5,.73,7,3,'volume')]},
- {title:'Squat volume · Dips force',blocks:[block('sq-vol','Squat','Volume',4,5,.73,7.5,3,'volume'),block('di-single','Dips','Top single',1,1,.90,7.5,4,'single'),block('di-force','Dips','Back-off force',3,3,.82,8,4,'force')]},
- {title:'Muscle-up force · Haut du corps',blocks:[block('mu-single','Muscle-up','Top single',1,1,.92,7.5,4,'single'),block('mu-force','Muscle-up','Back-off explosif',3,2,.87,7,3,'force'),block('tr-vol-b','Traction','Volume',3,5,.75,7.5,3,'volume'),block('di-vol','Dips','Volume',3,5,.74,7.5,3,'volume')]},
- {title:'Squat force · SBD',blocks:[block('sq-single','Squat','Top single',1,1,.90,7.5,4,'single'),block('sq-force','Squat','Back-off force',3,3,.81,8,4,'force'),block('sq-vol-b','Squat','Back-off volume',2,5,.71,7,3,'volume')]}
+ {title:'Traction force',blocks:[block('mu-vol','Muscle-up','Volume technique',3,2,.85,7,3,'volume'),block('tr-single','Traction','Top single',1,1,.90,7.5,4,'single'),block('tr-force','Traction','Back-off force',3,3,.82,8,4,'force'),block('tr-vol-a','Traction','Back-off volume',3,5,.73,7.5,3,'volume')]},
+ {title:'Squat volume · Dips force',blocks:[block('sq-vol','Squat','Volume',4,5,.73,7.5,3,'volume'),block('di-single','Dips','Top single',1,1,.90,7.5,4,'single'),block('di-force','Dips','Back-off force',3,3,.82,8,4,'force'),block('di-vol-a','Dips','Back-off volume',3,5,.73,7.5,3,'volume')]},
+ {title:'Muscle-up force · Haut du corps',blocks:[block('mu-single','Muscle-up','Top single',1,1,.92,7.5,4,'single'),block('mu-force','Muscle-up','Back-off force',3,2,.87,7,3,'force'),block('mu-vol-b','Muscle-up','Back-off volume',2,3,.82,7,3,'volume'),block('tr-vol-b','Traction','Volume',3,5,.75,7.5,3,'volume'),block('di-vol','Dips','Volume',3,5,.74,7.5,3,'volume'),block('sq-tech','Squat','Technique',2,5,.65,6,3,'volume')]},
+ {title:'Squat force · SBD',blocks:[block('sq-single','Squat','Top single',1,1,.90,7.5,4,'single'),block('sq-force','Squat','Back-off force',3,3,.81,8,4,'force'),block('sq-vol-b','Squat','Back-off volume',3,5,.71,7,3,'volume')]}
 ];
 const SECONDARY=[block('bp-vol','Bench','Volume secondaire',3,5,.72,7,3,'secondary'),block('dl-single','Deadlift','Single secondaire',1,1,.86,7,4,'secondary'),block('dl-force','Deadlift','Back-off secondaire',2,3,.75,7,4,'secondary')];
 function phase(s,day,w){
- if(s.mode==='development') return {name:'Développement',days:null,inc:Math.min(w*.005,.035),factor:1,cap:.95};
- const d=diff(s.competition,day);
- if(d<=3)return {name:d<0?'Compétition passée':d===0?'Compétition':'Repos précompétition',days:d,rest:true};
- if(d<=10)return {name:'Taper',days:d,inc:0,factor:.50,cap:.90,taper:true};
- if(d<=25)return {name:'Peaking',days:d,inc:clamp(.035+(25-d)*.002,.035,.065),factor:.65,cap:.975,peak:true};
- if(d<=53)return {name:'Intensification',days:d,inc:clamp(.015+(53-d)*.00075,.015,.035),factor:.85,cap:.95};
+ if(s.mode==='development') return {name:'Développement',days:null,inc:Math.min(w*.0075,.045),factor:1,cap:.96};
+ const d=diff(s.competition,day),p=s.phaseDays||PHASE_DEFAULTS;
+ if(d<=p.rest)return {name:d<0?'Compétition passée':d===0?'Compétition':'Repos précompétition',days:d,rest:true};
+ if(d<=p.taper)return {name:'Taper',days:d,inc:0,factor:.50,cap:.90,taper:true};
+ if(d<=p.peak)return {name:'Peaking',days:d,inc:clamp(.035+(p.peak-d)*.002,.035,.065),factor:.65,cap:.975,peak:true};
+ if(d<=p.intensify)return {name:'Intensification',days:d,inc:clamp(.015+(p.intensify-d)*.00075,.015,.035),factor:.85,cap:.95};
  return {name:'Développement',days:d,inc:Math.min(w*.0075,.015),factor:1,cap:.94};
 }
 function target(s,b,p,delta=0){const i=MOVES.indexOf(b.move),step=s.steps[i],bw=LEST.has(b.move)?s.bw:0,total=s.records[i]+bw;let pct=b.pct;
  if(b.role==='single')pct=Math.min(p.cap,p.taper?.88:pct+p.inc);
  else if(p.taper)pct=Math.min(pct,.70);
- else if(p.peak)pct=Math.min(pct+.015,b.role==='force'?.87:.78);
+ else if(p.peak)pct=Math.min(pct+.015,b.move==='Muscle-up'?(b.role==='force'?.90:.87):b.role==='force'?.87:.78);
  else if(b.role==='force')pct=Math.min(pct+p.inc*.50,.87);
  else if(b.role==='volume')pct=Math.min(pct+p.inc*.25,.78+(b.move==='Muscle-up'?.10:0));
  const cap=b.role==='single'?p.cap:b.role==='force'?(b.move==='Muscle-up'?.92:.89):b.role==='volume'?(b.move==='Muscle-up'?.89:.81):.90;
- let kg=Math.max(0,Math.min(round(total*pct-bw+s.adjustments[i]+delta,step),Math.floor((total*cap-bw+1e-8)/step)*step));
+ let kg=Math.max(0,Math.min(round(total*pct-bw+(p.taper?0:s.adjustments[i]+delta),step),Math.floor((total*cap-bw+1e-8)/step)*step));
  return {kg,pct:Math.round((kg+bw)/total*1000)/10,ref:s.records[i],bw:s.bw,step};
 }
 function feedback(s,b,day,logs){
@@ -71,6 +72,33 @@ function session(s,w,j,logs={},snapshots={}){
  return {key,date:day,day:DAYS[j],title:t.title,phase:p,blocks:bs};
 }
 function estimate(e,bw,move){if(e.reps<1||e.reps>10)return null;const t=e.kg+(LEST.has(move)?bw:0);return Math.round((t*(e.reps===1?1:1+e.reps/30)-(LEST.has(move)?bw:0))*10)/10;}
-function normalize(raw){let s={...clone(DEFAULTS),...raw};if(!['development','competition'].includes(s.mode)||!validDate(s.start)||!validDate(s.competition)||!Number.isFinite(s.bw)||s.bw<=0||s.bw>300||!Number.isFinite(s.goal)||s.goal<0||s.goal>3000)throw Error('Réglages invalides');for(let [k,n,lo,hi] of [['records',6,0,1000],['steps',6,.25,25],['targets',4,0,1000],['adjustments',6,-100,100]])if(!Array.isArray(s[k])||s[k].length!==n||s[k].some(x=>!Number.isFinite(x)||x<lo||x>hi))throw Error('Réglages invalides : '+k);if(s.records.slice(3).some(x=>x<1))throw Error('1RM barre invalide');if(s.mode==='competition'&&diff(s.competition,s.start)<0)throw Error('Compétition antérieure au début');if(!s.overrides||typeof s.overrides!=='object')throw Error('Blocs invalides');for(const v of Object.values(s.overrides))if(!Number.isInteger(v.sets)||v.sets<0||v.sets>8||!Number.isFinite(v.pct)||v.pct<.4||v.pct>1||!Number.isInteger(v.reps)||v.reps<1||v.reps>15)throw Error('Bloc invalide');return s;}
-const api={MOVES,LEST,DAYS,OFFSETS,DEFAULTS,TEMPLATE,SECONDARY,clone,clamp,add,diff,monday,iso,validDate,phase,target,session,estimate,normalize};if(typeof module!=='undefined')module.exports=api;else root.Rising=api;
+function normalize(raw){let s={...clone(DEFAULTS),...raw};if(!['development','competition'].includes(s.mode)||!validDate(s.start)||!validDate(s.competition)||!Number.isFinite(s.bw)||s.bw<=0||s.bw>300||!Number.isFinite(s.goal)||s.goal<0||s.goal>3000)throw Error('Réglages invalides');for(let [k,n,lo,hi] of [['records',6,0,1000],['steps',6,.25,25],['targets',4,0,1000],['adjustments',6,-100,100]])if(!Array.isArray(s[k])||s[k].length!==n||s[k].some(x=>!Number.isFinite(x)||x<lo||x>hi))throw Error('Réglages invalides : '+k);if(s.records.slice(3).some(x=>x<1))throw Error('1RM barre invalide');if(s.mode==='competition'&&diff(s.competition,s.start)<0)throw Error('Compétition antérieure au début');if(!s.overrides||typeof s.overrides!=='object')throw Error('Blocs invalides');for(const v of Object.values(s.overrides))if(!Number.isInteger(v.sets)||v.sets<0||v.sets>8||!Number.isFinite(v.pct)||v.pct<.4||v.pct>1||!Number.isInteger(v.reps)||v.reps<1||v.reps>15)throw Error('Bloc invalide');const defaults=PHASE_DEFAULTS;s.phaseDays={...defaults,...(s.phaseDays||{})};let pd=s.phaseDays;if(!Object.keys(defaults).every(k=>Number.isInteger(pd[k])&&pd[k]>=0&&pd[k]<=180)||!(pd.intensify>pd.peak&&pd.peak>pd.taper&&pd.taper>pd.rest))throw Error('Phases invalides');
+ if(s.events===undefined){s.events=[{id:'initial',name:'Régionaux All4',date:s.competition,type:'competition',goal:s.goal}];s.activeEventId='initial';}
+ if(!Array.isArray(s.events)||s.events.length>100)throw Error('Calendrier invalide');const ids=new Set();
+ s.events=s.events.map(e=>{if(!e||typeof e.id!=='string'||!e.id||ids.has(e.id)||typeof e.name!=='string'||!e.name.trim()||e.name.length>80||!validDate(e.date)||!['competition','milestone'].includes(e.type)||!(e.goal===null||Number.isFinite(e.goal)&&e.goal>=0&&e.goal<=3000))throw Error('Échéance invalide');ids.add(e.id);return {id:e.id,name:e.name.trim(),date:e.date,type:e.type,goal:e.goal};}).sort((a,b)=>a.date.localeCompare(b.date));
+ if(s.activeEventId!=null&&!s.events.some(e=>e.id===s.activeEventId&&e.type==='competition'))s.activeEventId=null;
+ if(s.prAttempts===undefined)s.prAttempts=true;
+ return s;}
+function warmups(s,b){
+ const step=b.step||s.steps[MOVES.indexOf(b.move)],kg=b.kg;
+ const configs={
+ 'Muscle-up':[[0,2,2],[.4,1,2],[.7,1,3]],
+ Traction:[[0,6,1],[.25,4,2],[.5,3,2],[.75,2,3],[.88,1,3]],
+ Dips:[[0,8,1],[.25,5,2],[.5,3,2],[.75,2,3],[.88,1,3]],
+ Squat:[[20,8,1],[.35,5,2],[.55,3,2],[.75,2,3],[.88,1,3]],
+ Bench:[[20,10,1],[.35,5,2],[.55,3,2],[.75,2,3],[.88,1,3]],
+ Deadlift:[[40,5,1],[.5,4,2],[.7,3,2],[.85,1,3]]
+ };
+ let result=[],last=-1;for(const [v,reps,rest] of configs[b.move]||[]){const load=v>=1?v:round(kg*v,step);if(load>=kg||load<=last||(!LEST.has(b.move)&&load<20))continue;result.push({kg:load,reps,rest});last=load;}return result;
+}
+function offerAttempt(s,session,b,entry){
+ if(s.prAttempts===false||session.phase.rest||session.phase.taper||session.phase.days!==null&&session.phase.days<=14||!['single','attempt'].includes(b.role)||!entry||entry.reps!==1||!Number.isFinite(entry.rpe)||entry.rpe>8.5)return null;
+ const i=MOVES.indexOf(b.move),bw=LEST.has(b.move)?s.bw:0,ref=s.records[i],step=s.steps[i],total=ref+bw;
+ const attempts=session.blocks.filter(x=>x.move===b.move&&x.role==='attempt');if(attempts.length>=2||entry.kg>ref||entry.kg<b.kg)return null;
+ const pct=(entry.kg+bw)/total;let kg,kind;
+ if(pct>=.955){kg=round(ref+step,step);if(kg<=ref)kg=round(ref+2*step,step);kind='Tentative PR';}
+ else {if(entry.rpe>8)return null;kg=Math.min(ref,round(total*.97-bw,step));if(kg<=entry.kg)return null;kind='Single supplémentaire';}
+ return {id:b.move.toLowerCase()+'-attempt-'+(attempts.length+1),move:b.move,kind,role:'attempt',sets:1,reps:1,kg,pct:Math.round((kg+bw)/total*1000)/10,rpe:kind==='Tentative PR'?9.5:8.5,rest:5,ref,bw,step,baseKg:kg};
+}
+const api={MOVES,LEST,DAYS,OFFSETS,DEFAULTS,TEMPLATE,SECONDARY,clone,clamp,add,diff,monday,iso,validDate,phase,target,session,estimate,normalize,warmups,offerAttempt,PHASE_DEFAULTS};if(typeof module!=='undefined')module.exports=api;else root.Rising=api;
 })(typeof window!=='undefined'?window:globalThis);
