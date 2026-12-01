@@ -20,3 +20,5 @@ assert.equal(R.left(timer,350000),0);assert.equal(R.clock(125),'2:05');assert.eq
 assert.equal(R.valid({duration:-10}),false);assert.equal(R.valid(JSON.parse(JSON.stringify(timer))),true);
 assert.equal(E.offerAttempt(normalized,a,b,{kg:b.kg,reps:1,rpe:null}),null);
 console.log('Tests chrono : OK');
+
+let workout=R.beginWorkout(null,1000);assert.equal(R.workoutElapsed(workout,61000),60);workout=R.stopWorkout(workout,false,61000);assert.equal(R.workoutElapsed(workout,121000),60);workout=R.beginWorkout(workout,121000);workout=R.stopWorkout(workout,true,151000);assert.equal(R.workoutElapsed(workout,999999),90);assert.equal(R.validWorkout(workout),true);assert.equal(R.validWorkout({...workout,startedAt:1000}),false);console.log('Tests durée de séance : OK');
