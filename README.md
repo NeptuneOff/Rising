@@ -1,4 +1,4 @@
-# RISING — 1.2
+# RISING — 1.3
 Application de suivi et programmation du street lifting All4. Site statique en français, responsive, sans compte ni dépendance externe.
 
 ## GitHub Pages
@@ -26,3 +26,6 @@ Les sources et les limites sont disponibles dans Réglages → Méthode et sourc
 
 ## Tests du moteur
 `node tests.js` (Node.js). Pour visualiser en local : `python -m http.server 8000`, puis ouvrir `http://localhost:8000`.
+
+## Séance en direct (1.3)
+Dans Séances, ouvrir un entraînement et utiliser Lancer la séance. La durée totale et le compteur de repos restent visibles dans le bandeau inférieur, y compris avant la première série. Cocher une série démarre la séance si nécessaire et le repos prévu. Pause, reprise et fin de séance sont enregistrées localement ; une seule séance peut être active. Les données existantes sont conservées. Le bouton 3 min lance un repos manuel. Le cache PWA est versionné sans effacer le journal.
