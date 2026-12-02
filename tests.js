@@ -22,3 +22,21 @@ assert.equal(E.offerAttempt(normalized,a,b,{kg:b.kg,reps:1,rpe:null}),null);
 console.log('Tests chrono : OK');
 
 let workout=R.beginWorkout(null,1000);assert.equal(R.workoutElapsed(workout,61000),60);workout=R.stopWorkout(workout,false,61000);assert.equal(R.workoutElapsed(workout,121000),60);workout=R.beginWorkout(workout,121000);workout=R.stopWorkout(workout,true,151000);assert.equal(R.workoutElapsed(workout,999999),90);assert.equal(R.validWorkout(workout),true);assert.equal(R.validWorkout({...workout,startedAt:1000}),false);console.log('Tests durée de séance : OK');
+
+const acc=E.normalize({...E.DEFAULTS,mode:'development',accessoryStart:'2026-11-30'});
+const accSets=w=>E.DAYS.flatMap((_,j)=>E.session(acc,w,j).blocks.filter(q=>q.role==='accessory')).reduce((n,b)=>n+b.sets,0);
+assert.equal(accSets(0),9);assert.equal(accSets(2),13);assert.equal(accSets(4),18);
+assert.equal(E.DAYS.flatMap((_,j)=>E.session({...acc,accessories:false},4,j).blocks).some(q=>q.role==='accessory'),false);
+const hack=E.session(acc,0,1).blocks.find(q=>q.id==='ac-hack');
+assert.equal(hack.kg,0);assert.equal(hack.calibrated,false);assert.equal(E.warmups(acc,hack).length,0);
+const doneHack={blockId:hack.id,date:'2026-12-01',complete:true,entries:[{kg:60,reps:12,rpe:8}]};
+const nextHack=E.session(acc,1,1,{a:doneHack}).blocks.find(q=>q.id==='ac-hack');assert.equal(nextHack.kg,65);assert.equal(nextHack.reps,8);
+const progressHack=E.session(acc,1,1,{a:{...doneHack,entries:[{kg:60,reps:9,rpe:8}]}}).blocks.find(q=>q.id==='ac-hack');assert.equal(progressHack.kg,60);assert.equal(progressHack.reps,10);
+const maintainHack=E.session(acc,1,1,{a:{...doneHack,entries:[{kg:60,reps:12,rpe:null}]}}).blocks.find(q=>q.id==='ac-hack');assert.equal(maintainHack.kg,60);
+const reduceHack=E.session(acc,1,1,{a:{...doneHack,entries:[{kg:60,reps:6,rpe:10}]}}).blocks.find(q=>q.id==='ac-hack');assert.equal(reduceHack.kg,55);
+assert.equal(E.estimate({kg:60,reps:8},77,'Hack squat'),null);
+assert.equal(E.session(normalized,10,0).blocks.some(q=>q.role==='accessory'),false);
+assert.equal(E.session(normalized,9,0).blocks.filter(q=>q.role==='accessory').every(q=>q.sets===1),true);
+assert.equal(E.session(E.normalize({...acc,accessoryConfig:{'ac-hack':{enabled:false}}}),4,1).blocks.some(q=>q.id==='ac-hack'),false);
+assert.throws(()=>E.normalize({...acc,accessoryConfig:{'ac-hack':{step:0}}}));
+console.log('Tests accessoires : ramp 9/13/18, charge initiale, double progression, RPE, taper, désactivation : OK');
