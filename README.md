@@ -1,4 +1,4 @@
-# RISING — 1.3
+# RISING — 1.4
 Application de suivi et programmation du street lifting All4. Site statique en français, responsive, sans compte ni dépendance externe.
 
 ## GitHub Pages
@@ -29,3 +29,6 @@ Les sources et les limites sont disponibles dans Réglages → Méthode et sourc
 
 ## Séance en direct (1.3)
 Dans Séances, ouvrir un entraînement et utiliser Lancer la séance. La durée totale et le compteur de repos restent visibles dans le bandeau inférieur, y compris avant la première série. Cocher une série démarre la séance si nécessaire et le repos prévu. Pause, reprise et fin de séance sont enregistrées localement ; une seule séance peut être active. Les données existantes sont conservées. Le bouton 3 min lance un repos manuel. Le cache PWA est versionné sans effacer le journal.
+
+## Accessoires (1.4)
+Neuf blocs complémentaires après les mouvements principaux : lundi rowing avec appui thoracique, curl marteau, rotation externe ; mardi hack squat et leg curl assis ; jeudi rotation externe et push-up plus ; samedi leg extension et Pallof press. Introduction progressive à partir du 2 décembre 2026 : une série par bloc durant 14 jours, puis deux séries sur les quatre priorités pendant 14 jours, puis deux séries par bloc (9, 13 et 18 séries sur une semaine complète hors peaking). Une série par bloc en peaking, aucun accessoire en taper. Début et activation réglables ; chaque exercice peut être désactivé séparément, charges de départ et incréments configurables. Les charges initiales sont à renseigner, aucun 1RM d'accessoire. Après un bloc complet, augmenter les répétitions si le RPE le permet ; augmenter la charge quand toutes les séries atteignent le haut de la fourchette avec RPE suffisant, sinon maintenir ou réduire. Les séries sans RPE ne déclenchent pas de hausse. Push-up plus au poids du corps. Charge par côté pour les exercices unilatéraux et curl marteau. Les accessoires sont enregistrés dans le journal et l'export, sans estimation de 1RM ni PR. Les séances déjà figées restent inchangées. Les accessoires sont facultatifs selon la récupération et ne constituent pas une rééducation ni une garantie contre les blessures.
