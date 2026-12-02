@@ -74,14 +74,14 @@ function accessoryBlocks(s,w,j,p,day,logs){
  if(cfg.enabled===false)return [];
  const step=cfg.step??b.step, start=cfg.kg??0;
  let kg=start,reps=b.min,feedback='',calibrated=b.bodyweight||start>0;
- const sets=p.peak||age<14?1:2;
+ const sets=p.peak||age<14?1:age<28&&!['ac-row','ac-hack','ac-curl-leg','ac-leg-ext'].includes(b.id)?1:2;
  const prev=Object.values(logs).filter(x=>x.blockId===b.id&&x.date<day&&x.complete&&Array.isArray(x.entries)&&x.entries.length&&x.entries.every(e=>Number.isFinite(e.kg)&&e.kg>=0&&Number.isInteger(e.reps)&&e.reps>=1)).sort((a,b)=>b.date.localeCompare(a.date))[0];
  if(prev){
  const entries=prev.entries,loads=entries.map(e=>e.kg),minKg=Math.min(...loads),minReps=Math.min(...entries.map(e=>e.reps));
  kg=minKg;calibrated=b.bodyweight||kg>0;reps=clamp(minReps,b.min,b.max);
  const rated=entries.every(e=>Number.isFinite(e.rpe)&&e.rpe>=1&&e.rpe<=10),same=loads.every(x=>x===minKg);
  if(rated&&entries.some(e=>e.rpe>=9.5||e.reps<b.min||e.rpe>=b.rpe+1.5)){
- kg=b.bodyweight?0:Math.max(step,Math.round((kg-step)/step)*step);reps=b.min;feedback='Charge réduite : effort trop élevé';
+ kg=b.bodyweight?0:Math.max(0.25,Math.round(Math.max(0.25,kg-step)*100)/100);reps=b.min;feedback=b.bodyweight?'Faciliter le mouvement : effort trop élevé':'Charge réduite : effort trop élevé';
  }else if(rated&&same&&entries.every(e=>e.rpe<=b.rpe&&e.reps>=b.max)&&!b.bodyweight&&!p.peak){
  kg=Math.round((kg+step)*100)/100;reps=b.min;feedback='Haut de fourchette validé : charge augmentée';
  }else if(rated&&same&&entries.every(e=>e.rpe<=b.rpe&&e.reps>=reps)&&!p.peak){
