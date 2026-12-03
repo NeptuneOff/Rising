@@ -24,8 +24,9 @@ function mount(el,{storage,now=()=>Date.now(),vibrate=()=>navigator.vibrate?.(15
  return {start:(seconds,label,origin)=>set(start(seconds,label,origin,now())),cancel:origin=>{if(t&&t.origin===origin)set(null);},clear:()=>set(null),get:()=>t,setContext:(show,active)=>{visible=!!show;workout=active||null;paint();},paint,destroy:()=>{clearInterval(interval);document.removeEventListener('visibilitychange',paint);}};
 }
 function workoutElapsed(w,now=Date.now()){if(!w)return 0;return Math.max(0,Math.floor(((w.elapsedMs||0)+(Number.isFinite(w.startedAt)?Math.max(0,now-w.startedAt):0))/1000));}
-function beginWorkout(w,now=Date.now()){return {elapsedMs:w?.elapsedMs||0,startedAt:now,finishedAt:null};}
-function stopWorkout(w,finish=false,now=Date.now()){return {elapsedMs:Math.max(0,(w?.elapsedMs||0)+(Number.isFinite(w?.startedAt)?Math.max(0,now-w.startedAt):0)),startedAt:null,finishedAt:finish?now:null};}
+function beginWorkout(w,now=Date.now()){return {elapsedMs:w?.elapsedMs||0,startedAt:now,finishedAt:null,lastActivity:now,limitMs:Math.max(w?.limitMs||4*3600000,(w?.elapsedMs||0)>= (w?.limitMs||4*3600000)?(w.elapsedMs+4*3600000):0)};}
+function stopWorkout(w,finish=false,now=Date.now()){return {limitMs:w?.limitMs||4*3600000,elapsedMs:Math.max(0,(w?.elapsedMs||0)+(Number.isFinite(w?.startedAt)?Math.max(0,now-w.startedAt):0)),startedAt:null,finishedAt:finish?now:null};}
+function autoStopWorkout(w,now=Date.now()){if(!validWorkout(w)||!Number.isFinite(w.startedAt))return null;const last=Number.isFinite(w.lastActivity)?Math.max(w.startedAt,w.lastActivity):w.startedAt,hard=w.startedAt+Math.max(0,(Number.isFinite(w.limitMs)?w.limitMs:4*3600000)-w.elapsedMs),idle=last+30*60000;const deadline=Math.min(hard,idle);return now>=deadline?{...stopWorkout(w,false,Math.max(w.startedAt,deadline)),autoStopped:true}:null;}
 function validWorkout(w){return !!w&&Number.isFinite(w.elapsedMs)&&w.elapsedMs>=0&&(w.startedAt===null||Number.isFinite(w.startedAt))&&(w.finishedAt===null||Number.isFinite(w.finishedAt))&&!(Number.isFinite(w.startedAt)&&Number.isFinite(w.finishedAt));}
-const api={start,left,toggle,extend,valid,clock,mount,workoutElapsed,beginWorkout,stopWorkout,validWorkout};if(typeof module!=='undefined')module.exports=api;else root.RisingRest=api;
+const api={start,left,toggle,extend,valid,clock,mount,workoutElapsed,beginWorkout,stopWorkout,validWorkout,autoStopWorkout};if(typeof module!=='undefined')module.exports=api;else root.RisingRest=api;
 })(typeof window!=='undefined'?window:globalThis);
