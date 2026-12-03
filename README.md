@@ -1,4 +1,4 @@
-# RISING — 1.5
+# RISING — 1.5.1
 Application de suivi et programmation du street lifting All4. Site statique en français, responsive, sans compte ni dépendance externe.
 
 ## GitHub Pages
@@ -42,3 +42,6 @@ Par défaut, le mode local reste disponible, sans modification de la sauvegarde 
 4. Sur l'appareil contenant les séances historiques, ouvrir Compte, créer le compte et cocher l'import des données locales. L'import n'est réalisé que si la sauvegarde distante est inexistante. Le journal local reste intact. Sur les autres appareils, se connecter au même compte.
 
 La synchronisation sauvegarde l'état complet (réglages, journal, prescriptions figées, données de suivi). Les révisions évitent d'écraser silencieusement les modifications d'un autre appareil ; en cas de conflit, exporter d'abord les modifications locales puis recharger le cloud. Les sessions Auth sont en mémoire : une nouvelle ouverture nécessite de se reconnecter. Les modifications non synchronisées peuvent être perdues lors de la fermeture du navigateur ; exporter JSON en cas d'erreur réseau. Le compteur de repos n'est pas synchronisé. La durée de séance enregistrée fait partie des données de suivi. Aucune inscription ni base distante n'est créée par ce dépôt à lui seul.
+
+## Activation du serveur (1.5.1)
+Projet Rising configuré ; table et RLS installées. La création de comptes est administrée depuis Supabase Auth > Users > Add user > Create new user. Utiliser l'adresse technique `pseudo@rising.invalid`, un mot de passe unique de 8 caractères minimum et la confirmation automatique de l'adresse. L'interface publique propose la connexion uniquement ; ne pas désactiver la confirmation d'adresse pour ouvrir les inscriptions sans avoir choisi une politique d'inscription adaptée. Sur le premier appareil, cocher l'import de données locales si le compte est vide. Aucune clé privée dans le dépôt. Les vérifications SQL confirment les politiques d'accès ; les tests HTTP réels et sur téléphone restent à effectuer.
