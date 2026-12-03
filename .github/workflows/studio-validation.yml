@@ -32,7 +32,7 @@ jobs:
           (async () => {
             const browser = await chromium.launch();
             fs.mkdirSync('studio-screenshots', {recursive:true});
-            const ids = ['volt','obsidian','cobalt','inferno','ultraviolet','jade','sakura','aurum','ocean','ember','arctic','porcelain'];
+            const ids = ['volt','obsidian','cobalt','inferno','ultraviolet','jade','sakura','aurum','ocean','ember','arctic','porcelain','glacier','matcha','peach','lavender','rosewater','sand','mint','paper'];
             for (const viewport of [{width:1440,height:900},{width:390,height:844},{width:320,height:740}]) {
               const page = await browser.newPage({viewport});
               const errors = [];
@@ -40,7 +40,7 @@ jobs:
               await page.goto('http://127.0.0.1:8000/#home');
               await page.locator('#app > *').first().waitFor();
               await page.locator('#theme-trigger').click();
-              assert.equal(await page.locator('.theme-card').count(),12);
+              assert.equal(await page.locator('.theme-card').count(),20);
               for (const id of ids) {
                 await page.locator('.theme-card[data-id="'+id+'"]').click();
                 assert.equal(await page.locator('html').getAttribute('data-theme'),id);
@@ -53,7 +53,7 @@ jobs:
               await page.locator('#theme-motion').uncheck();
               await page.locator('#theme-close').click();
               await page.reload();
-              assert.equal(await page.locator('html').getAttribute('data-theme'),'porcelain');
+              assert.equal(await page.locator('html').getAttribute('data-theme'),'paper');
               assert.equal(await page.locator('html').getAttribute('data-motion'),'off');
               for (const tab of ['plan','log','settings','home']) {
                 await page.locator('nav a[data-tab="'+tab+'"]').click();
@@ -64,7 +64,7 @@ jobs:
               await page.close();
             }
             await browser.close();
-            console.log('36 theme/viewport combinations and navigation checks passed');
+            console.log('60 theme/viewport combinations and navigation checks passed');
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
       - uses: actions/upload-artifact@v4
