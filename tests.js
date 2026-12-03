@@ -42,3 +42,5 @@ assert.throws(()=>E.normalize({...acc,accessoryConfig:{'ac-hack':{step:0}}}));
 console.log('Tests accessoires : ramp 9/13/18, charge initiale, double progression, RPE, taper, désactivation : OK');
 
 {const R=require('./rest.js'),t=100000000,w=R.beginWorkout(null,t);assert.equal(R.autoStopWorkout(w,t+29*60000),null);assert.equal(R.autoStopWorkout(w,t+31*60000).elapsedMs,30*60000);assert.equal(R.autoStopWorkout({...w,lastActivity:t+25*60000},t+31*60000),null);assert.equal(R.autoStopWorkout({...w,elapsedMs:3.9*3600000},t+360001).elapsedMs,4*3600000);assert.equal(R.autoStopWorkout({elapsedMs:10,startedAt:null,finishedAt:null},t),null);console.log('Auto-stop tests passed');}
+
+{const R=require('./rest.js'),t=100000000,w=R.beginWorkout({elapsedMs:4*3600000,startedAt:null,finishedAt:null,autoStopped:true},t);assert.equal(R.autoStopWorkout(w,t+1000),null);assert.equal(w.limitMs,8*3600000);console.log('Resume after automatic cap passed');}
