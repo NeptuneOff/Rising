@@ -1,4 +1,4 @@
-# RISING — 1.4
+# RISING — 1.5
 Application de suivi et programmation du street lifting All4. Site statique en français, responsive, sans compte ni dépendance externe.
 
 ## GitHub Pages
@@ -32,3 +32,13 @@ Dans Séances, ouvrir un entraînement et utiliser Lancer la séance. La durée 
 
 ## Accessoires (1.4)
 Neuf blocs complémentaires après les mouvements principaux : lundi rowing avec appui thoracique, curl marteau, rotation externe ; mardi hack squat et leg curl assis ; jeudi rotation externe et push-up plus ; samedi leg extension et Pallof press. Introduction progressive à partir du 2 décembre 2026 : une série par bloc durant 14 jours, puis deux séries sur les quatre priorités pendant 14 jours, puis deux séries par bloc (9, 13 et 18 séries sur une semaine complète hors peaking). Une série par bloc en peaking, aucun accessoire en taper. Début et activation réglables ; chaque exercice peut être désactivé séparément, charges de départ et incréments configurables. Les charges initiales sont à renseigner, aucun 1RM d'accessoire. Après un bloc complet, augmenter les répétitions si le RPE le permet ; augmenter la charge quand toutes les séries atteignent le haut de la fourchette avec RPE suffisant, sinon maintenir ou réduire. Les séries sans RPE ne déclenchent pas de hausse. Push-up plus au poids du corps. Charge par côté pour les exercices unilatéraux et curl marteau. Les accessoires sont enregistrés dans le journal et l'export, sans estimation de 1RM ni PR. Les séances déjà figées restent inchangées. Les accessoires sont facultatifs selon la récupération et ne constituent pas une rééducation ni une garantie contre les blessures.
+
+## Comptes et synchronisation (1.5)
+Par défaut, le mode local reste disponible, sans modification de la sauvegarde existante. Le lien Compte est dans l'en-tête. Le service distant ne sera utilisable qu'après configuration d'un projet Supabase dédié.
+
+1. Créer un projet Supabase dédié à RISING. Exécuter le SQL de `supabase/schema.sql` dans SQL Editor. Les politiques RLS limitent les lectures et écritures à l'utilisateur authentifié propriétaire de la ligne. Tester avec deux comptes distincts avant ouverture.
+2. Dans Auth, activer la connexion e-mail/mot de passe et les inscriptions, désactiver la confirmation e-mail pour ce projet dédié (les pseudos sont convertis en adresses techniques @rising.invalid, sans boîte réelle), imposer un minimum de 8 caractères et configurer les limites de tentatives. Ne pas utiliser cette configuration pour un projet partagé. Les codes courts de quatre chiffres sont refusés ; utiliser un secret unique et fort. Pas de récupération par e-mail.
+3. Dans `cloud-config.js`, renseigner l'URL HTTPS du projet (https://<ref>.supabase.co) et sa clé **publishable** (sb_publishable_...). Ne jamais publier de clé secret/service_role ni de code personnel. Le navigateur utilise uniquement le JWT propre à l'utilisateur. Vérifier le flux signup/login et l'isolation réelle des données après déploiement.
+4. Sur l'appareil contenant les séances historiques, ouvrir Compte, créer le compte et cocher l'import des données locales. L'import n'est réalisé que si la sauvegarde distante est inexistante. Le journal local reste intact. Sur les autres appareils, se connecter au même compte.
+
+La synchronisation sauvegarde l'état complet (réglages, journal, prescriptions figées, données de suivi). Les révisions évitent d'écraser silencieusement les modifications d'un autre appareil ; en cas de conflit, exporter d'abord les modifications locales puis recharger le cloud. Les sessions Auth sont en mémoire : une nouvelle ouverture nécessite de se reconnecter. Les modifications non synchronisées peuvent être perdues lors de la fermeture du navigateur ; exporter JSON en cas d'erreur réseau. Le compteur de repos n'est pas synchronisé. La durée de séance enregistrée fait partie des données de suivi. Aucune inscription ni base distante n'est créée par ce dépôt à lui seul.
