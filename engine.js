@@ -93,6 +93,36 @@ function accessoryBlocks(s,w,j,p,day,logs){
  return [{...b,step,sets,reps,kg,baseKg:kg,bw:s.bw,ref:0,pct:null,calibrated,feedback,rpe:p.peak?Math.min(b.rpe,7):b.rpe}];
  });
 }
+function prescribe(s,b,p,day,logs={}){
+ const override=s.overrides[b.id]||{}; b={...b,...override};if(b.sets===0)return null;
+ const f=feedback(s,b,day,logs), base=target(s,b,p,0), actual=target(s,b,p,p.taper?0:f.delta);
+ const sets=b.role==='single'?b.sets:Math.max(1,Math.round(b.sets*p.factor)-(f.reduce&&!p.taper?1:0));
+ return {...b,...actual,baseKg:base.kg,sets,rpe:p.taper?Math.min(b.rpe,7):b.role==='single'&&p.peak?8.5:b.rpe,feedback:p.taper?'':f.reason||'',reduce:f.reduce};
+
+}
+const templateById=Object.fromEntries([...TEMPLATE.flatMap(t=>t.blocks),...SECONDARY].map(b=>[b.id,b]));
+const native=(id,move,label,ids)=>({id,move,label,blocks:ids.map(x=>typeof x==='string'?templateById[x]:x)});
+const NATIVE=[
+ native('squat-force','Squat','Squat force',['sq-single','sq-force','sq-vol-b']),
+ native('squat-volume','Squat','Squat volume',['sq-vol']),
+ native('squat-tech','Squat','Squat technique',['sq-tech']),
+ native('traction-force','Traction','Traction force',['tr-single','tr-force','tr-vol-a']),
+ native('traction-volume','Traction','Traction volume',['tr-vol-b']),
+ native('traction-tech','Traction','Traction technique',[block('tr-tech','Traction','Technique',3,4,.65,6,3,'volume')]),
+ native('muscleup-force','Muscle-up','Muscle-up force',['mu-single','mu-force','mu-vol-b']),
+ native('muscleup-volume','Muscle-up','Muscle-up volume',[block('mu-vol-native','Muscle-up','Volume',3,3,.82,7,3,'volume')]),
+ native('muscleup-tech','Muscle-up','Muscle-up technique',['mu-vol']),
+ native('dips-force','Dips','Dips force',['di-single','di-force','di-vol-a']),
+ native('dips-volume','Dips','Dips volume',['di-vol']),
+ native('dips-tech','Dips','Dips technique',[block('di-tech','Dips','Technique',3,5,.65,6,3,'volume')]),
+ native('bench-force','Bench','Bench force',[block('bp-single','Bench','Top single',1,1,.90,7.5,4,'single'),block('bp-force','Bench','Back-off force',3,3,.81,8,4,'force'),'bp-vol']),
+ native('bench-volume','Bench','Bench volume',['bp-vol']),
+ native('bench-tech','Bench','Bench technique',[block('bp-tech','Bench','Technique',3,5,.65,6,3,'volume')]),
+ native('deadlift-force','Deadlift','Deadlift force',['dl-single','dl-force']),
+ native('deadlift-volume','Deadlift','Deadlift volume',[block('dl-vol','Deadlift','Volume',3,4,.73,7,4,'volume')]),
+ native('deadlift-tech','Deadlift','Deadlift technique',[block('dl-tech','Deadlift','Technique',3,3,.65,6,3,'volume')])
+];
+function nativeBlocks(s,ids,day,w,logs={}){const p=phase(s,day,w);if(p.rest)return [];const seen=new Set(),out=[];for(const id of ids){const recipe=NATIVE.find(x=>x.id===id);if(!recipe)continue;for(const b of recipe.blocks){if(seen.has(b.id))continue;seen.add(b.id);const v=prescribe(s,clone(b),p,day,logs);if(v)out.push({...v,nativeRecipe:id});}}return out;}
 function session(s,w,j,logs={},snapshots={}){
  const day=add(monday(s.start),w*7+OFFSETS[j]),key=day+'|'+j;
  if(snapshots[key])return clone(snapshots[key]);
@@ -100,12 +130,7 @@ function session(s,w,j,logs={},snapshots={}){
  if(p.rest)return {key,date:day,day:DAYS[j],title:p.name,phase:p,blocks:[]};
  let bs=t.blocks.map(clone);
  if(j===3&&s.sbd&&!p.taper&&!p.peak){if(w%2===0)bs.push(clone(SECONDARY[0]));else {bs=bs.filter(b=>b.id!=='sq-vol-b');bs.push(...SECONDARY.slice(1).map(clone));}}
- bs=bs.map(b=>{
- const override=s.overrides[b.id]||{}; b={...b,...override};if(b.sets===0)return null;
- const f=feedback(s,b,day,logs), base=target(s,b,p,0), actual=target(s,b,p,p.taper?0:f.delta);
- const sets=b.role==='single'?b.sets:Math.max(1,Math.round(b.sets*p.factor)-(f.reduce&&!p.taper?1:0));
- return {...b,...actual,baseKg:base.kg,sets,rpe:p.taper?Math.min(b.rpe,7):b.role==='single'&&p.peak?8.5:b.rpe,feedback:p.taper?'':f.reason||'',reduce:f.reduce};
- }).filter(Boolean);
+ bs=bs.map(b=>prescribe(s,b,p,day,logs)).filter(Boolean);
  return {key,date:day,day:DAYS[j],title:t.title,phase:p,blocks:[...bs,...accessoryBlocks(s,w,j,p,day,logs)]};
 }
 function estimate(e,bw,move){if(!MOVES.includes(move)||e.reps<1||e.reps>10)return null;const t=e.kg+(LEST.has(move)?bw:0);return Math.round((t*(e.reps===1?1:1+e.reps/30)-(LEST.has(move)?bw:0))*10)/10;}
@@ -149,5 +174,5 @@ function offerAttempt(s,session,b,entry){
  else {if(entry.rpe>8)return null;kg=Math.min(ref,round(total*.97-bw,step));if(kg<=entry.kg)return null;kind='Single supplémentaire';}
  return {id:b.move.toLowerCase()+'-attempt-'+(attempts.length+1),move:b.move,kind,role:'attempt',sets:1,reps:1,kg,pct:Math.round((kg+bw)/total*1000)/10,rpe:kind==='Tentative PR'?9.5:8.5,rest:5,ref,bw,step,baseKg:kg};
 }
-const api={MOVES,ACCESSORIES,ACCESSORY_MOVES,accessoryBlocks,LEST,DAYS,OFFSETS,DEFAULTS,TEMPLATE,SECONDARY,clone,clamp,add,diff,monday,iso,validDate,phase,target,session,estimate,normalize,warmups,offerAttempt,PHASE_DEFAULTS};if(typeof module!=='undefined')module.exports=api;else root.Rising=api;
+const api={MOVES,ACCESSORIES,ACCESSORY_MOVES,accessoryBlocks,LEST,DAYS,OFFSETS,DEFAULTS,TEMPLATE,SECONDARY,clone,clamp,add,diff,monday,iso,validDate,phase,target,session,estimate,normalize,warmups,offerAttempt,PHASE_DEFAULTS,NATIVE,nativeBlocks,prescribe};if(typeof module!=='undefined')module.exports=api;else root.Rising=api;
 })(typeof window!=='undefined'?window:globalThis);
