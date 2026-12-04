@@ -3,7 +3,7 @@
 'use strict';
 const E=typeof module!=='undefined'?require('./engine.js'):root.Rising;
 const BUILTIN=[...new Set([...E.MOVES,...E.ACCESSORY_MOVES,'Développé incliné','Développé militaire','Élévations latérales','Rowing barre','Tirage vertical','Curl biceps','Extension triceps','Presse à cuisses','Fentes','Soulevé de terre roumain','Mollets','Gainage','Pompes','Front lever','Planche','Handstand push-up'])];
-const empty=()=>({catalog:[],weeks:{},sessions:{},extras:{},routes:{},orders:{},groups:{}});
+const empty=()=>({catalog:[],weeks:{},sessions:{},extras:{},routes:{},orders:{},groups:{},native:{}});
 const id=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const safeId=x=>typeof x==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(x);
 const keyOK=k=>{const [d,i,...rest]=String(k).split('|');return !rest.length&&E.validDate(d)&&(/^[0-3]$/.test(i)||/^c-[a-zA-Z0-9-]{1,80}$/.test(i));};
@@ -22,8 +22,10 @@ for(const [k,a] of Object.entries(raw.extras)){if(!keyOK(k)||k.split('|')[1].sta
 for(const [r,k] of Object.entries(raw.routes??{})){const [origin,b,...tail]=r.split('~');if(tail.length||!keyOK(origin)||!safeId(b)||!keyOK(k)||E.monday(origin.split('|')[0])!==E.monday(k.split('|')[0])||origin===k)throw Error('Transfert invalide');p.routes[r]=k;}
 for(const [k,a] of Object.entries(raw.orders??{})){if(!keyOK(k)||!Array.isArray(a)||a.length>100||a.some(b=>!safeId(b))||new Set(a).size!==a.length)throw Error('Ordre invalide');p.orders[k]=a.slice();}
 for(const [k,g] of Object.entries(raw.groups??{})){if(!safeId(k)||!g)throw Error('Bloc réutilisable invalide');p.groups[k]={title:name(g.title),blocks:checkedBlocks(g.blocks)};}
+for(const [k,v] of Object.entries(raw.native??{})){if(!keyOK(k)||!v||!['replace','movement','append'].includes(v.mode)||!Array.isArray(v.recipes)||!v.recipes.length||v.recipes.length>18||new Set(v.recipes).size!==v.recipes.length||v.recipes.some(id=>!E.NATIVE.some(r=>r.id===id)))throw Error('Composition native invalide');p.native[k]={mode:v.mode,recipes:v.recipes.slice()};}
 if(Object.keys(p.groups).length>100)throw Error('100 blocs réutilisables maximum');
 return p;}
+function compose(p,x,s,day,w,logs){const cfg=p.native[x.key];if(!cfg)return x;const selected=E.NATIVE.filter(r=>cfg.recipes.includes(r.id)),moves=new Set(selected.map(r=>r.move)),native=E.nativeBlocks(s,cfg.recipes,day,w,logs),ids=new Set(native.map(b=>b.id));const kept=cfg.mode==='replace'?x.blocks.filter(b=>b.role==='manual'):x.blocks.filter(b=>!ids.has(b.id)&&(cfg.mode!=='movement'||!moves.has(b.move)));return {...x,title:cfg.mode==='replace'?cfg.recipes.map(id=>selected.find(r=>r.id===id).label).join(' · '):x.title,blocks:[...kept,...native],native:true};}
 function routeRef(key,b){return (b.originKey||key)+'~'+b.id;}
 function arrange(p,base,snapshots){const map=new Map(base.map(x=>[x.key,{...x,blocks:[]}]));
 for(const x of base)for(const b of x.blocks){const dest=p.routes[routeRef(x.key,b)]||x.key;if(map.has(dest))map.get(dest).blocks.push({...b,originKey:x.key});else map.get(x.key).blocks.push({...b,originKey:x.key});}
@@ -32,5 +34,5 @@ function transfer(p,source,target,blocks){if(source===target||!keyOK(source)||!k
 function makeGroup(p,title,blocks=[]){if(Object.keys(p.groups).length>=100)throw Error('100 blocs réutilisables maximum');const k=id();p.groups[k]={title:name(title),blocks:blocks.map(b=>spec({...b,id:'m-'+id()}))};return k;}
 function create(p,date,title,uid=id()){if(!E.validDate(date)||!safeId(uid))throw Error('Date invalide');const k=date+'|c-'+uid;if(p.sessions[k])throw Error('Séance déjà créée');p.sessions[k]={date,title:name(title),blocks:[]};return k;}
 function session(p,k,bw,phase){const v=p.sessions[k];return v?{key:k,date:v.date,title:v.title,phase:{...phase,name:'Personnalisée'},custom:true,blocks:v.blocks.map(b=>block(b,bw))}:null;}
-const api={BUILTIN,empty,id,keyOK,name,names,canonical,addName,spec,block,normalize,create,session,routeRef,arrange,transfer,makeGroup};if(typeof module!=='undefined')module.exports=api;else root.RisingPlanner=api;
+const api={BUILTIN,empty,id,keyOK,name,names,canonical,addName,spec,block,normalize,create,session,routeRef,arrange,transfer,makeGroup,compose};if(typeof module!=='undefined')module.exports=api;else root.RisingPlanner=api;
 })(typeof window!=='undefined'?window:globalThis);

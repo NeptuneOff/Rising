@@ -1,7 +1,7 @@
 name: Studio validation
 on:
   push:
-    branches: ['ui/rising-studio-1.6','feature/custom-planner-1.7','feature/session-blocks-1.8']
+    branches: ['ui/rising-studio-1.6','feature/custom-planner-1.7','feature/session-blocks-1.8','feature/native-blocks-1.9']
   pull_request:
     branches: [main]
 permissions:
@@ -129,6 +129,9 @@ jobs:
             const beforeOrder=await src.locator('.arrange-form input[name=blocks]').evaluateAll(es=>es.map(e=>e.value));await src.locator('[data-action=arrange-down]').first().click();const afterOrder=await src.locator('.arrange-form input[name=blocks]').evaluateAll(es=>es.map(e=>e.value));assert.equal(afterOrder[1],beforeOrder[0]);await src.locator('.arrange-form input[name=blocks][value="'+bid+'"]').check();await src.locator('.arrange-form [name=target]').selectOption(key2);await src.locator('button[value=transfer]').click();
             assert.equal(await src.locator('[data-block="'+bid+'"]').count(),0);assert.equal(await dst.locator('[data-block="'+bid+'"]').count(),1);
             await z.reload();assert.equal(await dst.locator('[data-block="'+bid+'"]').count(),1);await dst.evaluate(e=>e.open=true);await dst.locator('.arrange-editor > summary').click();await dst.locator('.group-insert-form button').click();assert.ok(await dst.locator('[data-block^="m-"]').count()>0);await z.locator('.group-library > summary').click();await z.locator('.group-create-form [name=title]').fill('Bloc vierge');await z.locator('.group-create-form button').click();const newGroup=z.locator('.group-library details[data-group]').filter({hasText:'Bloc vierge'});await newGroup.locator('[name=new-name]').fill('Curl test bloc');await newGroup.locator('[name=kg]').fill('12');await newGroup.locator('.group-exercise-form button[type=submit]').click();assert.match(await newGroup.innerText(),/Curl test bloc/);assert.deepEqual(errorsZ,[]);await z.close();
+            const n=await browser.newPage({viewport:{width:390,height:844}});n.on('dialog',d=>d.accept());const errorsN=[];n.on('pageerror',e=>errorsN.push(e.message));await n.goto('http://127.0.0.1:8000/#plan');await n.locator('details.session').first().waitFor();
+            const th=n.locator('details.session').nth(2),k=await th.getAttribute('data-session');await th.evaluate(e=>e.open=true);const friday=(await th.locator('[data-move-date] option').evaluateAll(a=>a.map(e=>e.value))).find(d=>new Date(d+'T12:00:00Z').getUTCDay()===5);assert.ok(friday);await th.locator('[data-move-date]').selectOption(friday);await th.locator('[data-action=move-session]').click();
+            const movedN=n.locator('details.session[data-session="'+k+'"]');await movedN.evaluate(e=>e.open=true);await movedN.locator('.native-editor > summary').click();for(const id of ['traction-force','muscleup-force','squat-volume'])await movedN.locator('[name=recipe][value="'+id+'"]').check();await movedN.locator('.native-compose-form button[type=submit]').click();assert.equal(await movedN.locator('[data-block=tr-single]').count(),1);assert.equal(await movedN.locator('[data-block=mu-single]').count(),1);assert.equal(await movedN.locator('[data-block=sq-vol]').count(),1);assert.equal(await movedN.locator('[data-block=di-vol]').count(),0);await n.reload();assert.equal(await movedN.locator('[data-block=tr-single]').count(),1);await n.locator('#accountLink').click();assert.equal(await n.locator('#cloud-signup-form').count(),1);assert.equal(await n.locator('[data-action=cloud-google]').count(),1);assert.deepEqual(errorsN,[]);await n.close();
             await browser.close();
             console.log('60 theme/viewport combinations and navigation checks passed');
           })().catch(e=>{console.error(e);process.exit(1)});
