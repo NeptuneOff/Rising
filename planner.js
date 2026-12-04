@@ -1,0 +1,26 @@
+/* RISING — manual planner; independent of the automatic training engine. */
+(function(root){
+'use strict';
+const E=typeof module!=='undefined'?require('./engine.js'):root.Rising;
+const BUILTIN=[...new Set([...E.MOVES,...E.ACCESSORY_MOVES,'Développé incliné','Développé militaire','Élévations latérales','Rowing barre','Tirage vertical','Curl biceps','Extension triceps','Presse à cuisses','Fentes','Soulevé de terre roumain','Mollets','Gainage','Pompes','Front lever','Planche','Handstand push-up'])];
+const empty=()=>({catalog:[],weeks:{},sessions:{},extras:{}});
+const id=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+const safeId=x=>typeof x==='string'&&/^[a-zA-Z0-9-]{1,80}$/.test(x);
+const keyOK=k=>{const [d,i,...rest]=String(k).split('|');return !rest.length&&E.validDate(d)&&(/^[0-3]$/.test(i)||/^c-[a-zA-Z0-9-]{1,80}$/.test(i));};
+const name=x=>{if(typeof x!=='string')throw Error('Nom invalide');const t=x.trim();if(!t||t.length>80||/^[=+@-]|[\u0000-\u001f\u007f]/.test(t))throw Error('Nom : 1 à 80 caractères, sans caractères de contrôle');return t;};
+const names=p=>[...BUILTIN,...p.catalog];
+const canonical=(p,x)=>{const t=name(x);return names(p).find(n=>n.toLocaleLowerCase('fr')===t.toLocaleLowerCase('fr'))||t;};
+function addName(p,x){const t=canonical(p,x);if(!names(p).includes(t)){if(p.catalog.length>=300)throw Error('Catalogue limité à 300 exercices personnels');p.catalog.push(t);}return t;}
+function spec(raw){const sets=Number(raw.sets),reps=Number(raw.reps),kg=Number(raw.kg),rpe=Number(raw.rpe),rest=Number(raw.rest),bodyweight=raw.bodyweight===true;const move=name(raw.move);if(!Number.isInteger(sets)||sets<1||sets>8||!Number.isInteger(reps)||reps<1||reps>50||!Number.isFinite(kg)||kg<0||kg>1000||!Number.isFinite(rpe)||rpe<1||rpe>10||!Number.isFinite(rest)||rest<.5||rest>15||!safeId(raw.id)||!raw.id.startsWith('m-'))throw Error('Paramètres de l’exercice invalides');return {id:raw.id,move,sets,reps,kg:bodyweight?0:kg,rpe,rest,bodyweight};}
+function block(raw,bw){const b=spec(raw);return {...b,kind:'Personnalisé',role:'manual',baseKg:b.kg,bw,ref:0,pct:null,step:.25};}
+function normalize(raw){const p=empty();if(raw==null)return p;if(typeof raw!=='object'||Array.isArray(raw))throw Error('Programmation personnalisée invalide');if(!Array.isArray(raw.catalog)||raw.catalog.length>300)throw Error('Catalogue invalide');for(const n of raw.catalog)addName(p,n);
+for(const field of ['weeks','sessions','extras'])if(!raw[field]||typeof raw[field]!=='object'||Array.isArray(raw[field]))throw Error('Planning invalide');
+for(const [d,mode] of Object.entries(raw.weeks)){if(!E.validDate(d)||E.monday(d)!==d||mode!=='manual')throw Error('Semaine invalide');p.weeks[d]=mode;}
+const checkedBlocks=a=>{if(!Array.isArray(a)||a.length>50)throw Error('Séance limitée à 50 blocs');const ids=new Set();return a.map(v=>{const b=spec(v);if(ids.has(b.id)||!names(p).includes(b.move))throw Error('Exercice inconnu ou dupliqué');ids.add(b.id);return b;});};
+for(const [k,v] of Object.entries(raw.sessions)){if(!keyOK(k)||!k.split('|')[1].startsWith('c-')||!v||v.date!==k.split('|')[0])throw Error('Séance personnelle invalide');p.sessions[k]={date:v.date,title:name(v.title),blocks:checkedBlocks(v.blocks)};}
+for(const [k,a] of Object.entries(raw.extras)){if(!keyOK(k)||k.split('|')[1].startsWith('c-'))throw Error('Ajout invalide');p.extras[k]=checkedBlocks(a);}
+return p;}
+function create(p,date,title,uid=id()){if(!E.validDate(date)||!safeId(uid))throw Error('Date invalide');const k=date+'|c-'+uid;if(p.sessions[k])throw Error('Séance déjà créée');p.sessions[k]={date,title:name(title),blocks:[]};return k;}
+function session(p,k,bw,phase){const v=p.sessions[k];return v?{key:k,date:v.date,title:v.title,phase:{...phase,name:'Personnalisée'},custom:true,blocks:v.blocks.map(b=>block(b,bw))}:null;}
+const api={BUILTIN,empty,id,keyOK,name,names,canonical,addName,spec,block,normalize,create,session};if(typeof module!=='undefined')module.exports=api;else root.RisingPlanner=api;
+})(typeof window!=='undefined'?window:globalThis);

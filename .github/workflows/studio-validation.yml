@@ -1,7 +1,7 @@
 name: Studio validation
 on:
   push:
-    branches: ['ui/rising-studio-1.6']
+    branches: ['ui/rising-studio-1.6','feature/custom-planner-1.7']
   pull_request:
     branches: [main]
 permissions:
@@ -96,6 +96,30 @@ jobs:
             await p.locator('#cloud-form').waitFor();
             assert.deepEqual(errors,[]);
             await p.close();
+            const q=await browser.newPage({viewport:{width:390,height:844}});
+            const plannerErrors=[];q.on('pageerror',e=>plannerErrors.push(e.message));q.on('dialog',d=>d.accept());
+            await q.goto('http://127.0.0.1:8000/#plan');
+            await q.locator('[data-action=planner-mode]').click();
+            assert.equal(await q.locator('details.session').count(),0);
+            await q.locator('details.planner-editor').first().locator('summary').click();
+            await q.locator('#planner-session-form [name=title]').fill('Upper test');
+            await q.locator('#planner-session-form button').click();
+            const custom=q.locator('details.session').first();await custom.waitFor();
+            await custom.locator('details.planner-editor').first().locator('summary').click();
+            await custom.locator('[name=new-name]').fill('Curl pupitre test');
+            await custom.locator('[name=kg]').fill('20');
+            await custom.locator('.planner-exercise-form button[type=submit]').click();
+            await custom.locator('[data-block]').first().waitFor();
+            assert.match(await custom.innerText(),/Curl pupitre test/);
+            await custom.locator('[data-work-check]').first().check();
+            assert.ok(await q.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('rising.training.v1')).logs).some(v=>v.move==='Curl pupitre test')));
+            await q.reload();await q.locator('details.session').first().waitFor();
+            assert.match(await q.locator('details.session').first().innerText(),/Curl pupitre test/);
+            await q.locator('nav a[data-tab=log]').click();
+            await q.locator('#filter').selectOption({label:'Curl pupitre test'});
+            assert.match(await q.locator('#app').innerText(),/Curl pupitre test/);
+            assert.deepEqual(plannerErrors,[]);
+            await q.close();
             await browser.close();
             console.log('60 theme/viewport combinations and navigation checks passed');
           })().catch(e=>{console.error(e);process.exit(1)});
