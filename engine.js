@@ -5,7 +5,7 @@ const MOVES=['Muscle-up','Traction','Dips','Squat','Bench','Deadlift'];
 const LEST=new Set(MOVES.slice(0,3));
 const DAYS=['Lundi','Mardi','Jeudi','Samedi'];
 const OFFSETS=[0,1,3,5];
-const DEFAULTS={mode:'competition',start:'2026-11-30',competition:'2027-02-13',bw:75,goal:400,adaptive:true,sbd:true,records:[20,85,110,140,130,140],steps:[1.25,2.5,2.5,2.5,2.5,2.5],targets:[25,95,120,160],adjustments:[0,0,0,0,0,0],overrides:{}};
+const DEFAULTS={mode:'competition',start:'2026-11-30',competition:'2027-02-13',bw:75,goal:400,adaptive:true,sbd:true,records:[20,85,110,140,130,140],steps:[1.25,2.5,2.5,2.5,2.5,2.5],targets:[25,95,120,160],adjustments:[0,0,0,0,0,0],overrides:{},slBasis:'total'};
 // Accessoires : progression indépendante des 1RM, charges réelles saisies par l'athlète.
 const accessory=(id,move,kind,min,max,rpe,rest,step,bodyweight=false)=>({id,move,kind,role:'accessory',min,max,rpe,rest,step,bodyweight});
 const ACCESSORIES=[
@@ -42,7 +42,8 @@ function phase(s,day,w){
  if(d<=p.intensify)return {name:'Intensification',days:d,inc:clamp(.015+(p.intensify-d)*.00075,.015,.035),factor:.85,cap:.95};
  return {name:'Développement',days:d,inc:Math.min(w*.0075,.015),factor:1,cap:.94};
 }
-function target(s,b,p,delta=0){const i=MOVES.indexOf(b.move),step=s.steps[i],bw=LEST.has(b.move)?s.bw:0,total=s.records[i]+bw;let pct=b.pct;
+function loadOffset(s,move){return LEST.has(move)&&s.slBasis!=='lest'?s.bw:0;}
+function target(s,b,p,delta=0){const i=MOVES.indexOf(b.move),step=s.steps[i],bw=loadOffset(s,b.move),total=s.records[i]+bw;let pct=b.pct;
  if(b.role==='single')pct=Math.min(p.cap,p.taper?.88:pct+p.inc);
  else if(p.taper)pct=Math.min(pct,.70);
  else if(p.peak)pct=Math.min(pct+.015,b.move==='Muscle-up'?(b.role==='force'?.90:.87):b.role==='force'?.87:.78);
@@ -50,7 +51,7 @@ function target(s,b,p,delta=0){const i=MOVES.indexOf(b.move),step=s.steps[i],bw=
  else if(b.role==='volume')pct=Math.min(pct+p.inc*.25,.78+(b.move==='Muscle-up'?.10:0));
  const cap=b.role==='single'?p.cap:b.role==='force'?(b.move==='Muscle-up'?.92:.89):b.role==='volume'?(b.move==='Muscle-up'?.89:.81):.90;
  let kg=Math.max(0,Math.min(round(total*pct-bw+(p.taper?0:s.adjustments[i]+delta),step),Math.floor((total*cap-bw+1e-8)/step)*step));
- return {kg,pct:Math.round((kg+bw)/total*1000)/10,ref:s.records[i],bw:s.bw,step};
+ return {kg,pct:total?Math.round((kg+bw)/total*1000)/10:0,ref:s.records[i],bw:s.bw,step};
 }
 function feedback(s,b,day,logs){
  if(!s.adaptive)return {delta:0,reduce:false};
@@ -61,7 +62,7 @@ function feedback(s,b,day,logs){
  let hard=z=>z.entries.some(e=>e.reps<z.reps||e.rpe>=z.rpeTarget+1.5||e.rpe>=9.5);
  const tooHard=hard(x), easy=x.entries.every(e=>e.reps>=x.reps&&e.rpe<=x.rpeTarget-.5);
  const avg=x.entries.reduce((a,e)=>a+e.kg,0)/x.entries.length;
- const base=x.baseKg, ceiling=Math.max(step,Math.min(3*step,round((s.records[i]+(LEST.has(b.move)?s.bw:0))*.04,step)));
+ const base=x.baseKg, ceiling=Math.max(step,Math.min(3*step,round((s.records[i]+loadOffset(s,b.move))*.04,step)));
  let delta=round(avg-base,step)+(tooHard?-step:easy?step:0);
  return {delta:clamp(delta,-ceiling,ceiling),reduce:tooHard&&prev.length>1&&hard(prev[1]),reason:tooHard?'RPE haut / reps manquées':easy?'Marge validée':'Maintien'};
 }
@@ -134,7 +135,7 @@ function session(s,w,j,logs={},snapshots={}){
  return {key,date:day,day:DAYS[j],title:t.title,phase:p,blocks:[...bs,...accessoryBlocks(s,w,j,p,day,logs)]};
 }
 function estimate(e,bw,move){if(!MOVES.includes(move)||e.reps<1||e.reps>10)return null;const t=e.kg+(LEST.has(move)?bw:0);return Math.round((t*(e.reps===1?1:1+e.reps/30)-(LEST.has(move)?bw:0))*10)/10;}
-function normalize(raw){let s={...clone(DEFAULTS),...raw};if(!['development','competition'].includes(s.mode)||!validDate(s.start)||!validDate(s.competition)||!Number.isFinite(s.bw)||s.bw<=0||s.bw>300||!Number.isFinite(s.goal)||s.goal<0||s.goal>3000)throw Error('Réglages invalides');for(let [k,n,lo,hi] of [['records',6,0,1000],['steps',6,.25,25],['targets',4,0,1000],['adjustments',6,-100,100]])if(!Array.isArray(s[k])||s[k].length!==n||s[k].some(x=>!Number.isFinite(x)||x<lo||x>hi))throw Error('Réglages invalides : '+k);if(s.records.slice(3).some(x=>x<1))throw Error('1RM barre invalide');if(s.mode==='competition'&&diff(s.competition,s.start)<0)throw Error('Compétition antérieure au début');if(!s.overrides||typeof s.overrides!=='object')throw Error('Blocs invalides');for(const v of Object.values(s.overrides))if(!Number.isInteger(v.sets)||v.sets<0||v.sets>8||!Number.isFinite(v.pct)||v.pct<.4||v.pct>1||!Number.isInteger(v.reps)||v.reps<1||v.reps>15)throw Error('Bloc invalide');const defaults=PHASE_DEFAULTS;s.phaseDays={...defaults,...(s.phaseDays||{})};let pd=s.phaseDays;if(!Object.keys(defaults).every(k=>Number.isInteger(pd[k])&&pd[k]>=0&&pd[k]<=180)||!(pd.intensify>pd.peak&&pd.peak>pd.taper&&pd.taper>pd.rest))throw Error('Phases invalides');
+function normalize(raw){let s={...clone(DEFAULTS),...raw};if(!['total','lest'].includes(s.slBasis))throw Error('Base SL invalide');if(!['development','competition'].includes(s.mode)||!validDate(s.start)||!validDate(s.competition)||!Number.isFinite(s.bw)||s.bw<=0||s.bw>300||!Number.isFinite(s.goal)||s.goal<0||s.goal>3000)throw Error('Réglages invalides');for(let [k,n,lo,hi] of [['records',6,0,1000],['steps',6,.25,25],['targets',4,0,1000],['adjustments',6,-100,100]])if(!Array.isArray(s[k])||s[k].length!==n||s[k].some(x=>!Number.isFinite(x)||x<lo||x>hi))throw Error('Réglages invalides : '+k);if(s.records.slice(3).some(x=>x<1))throw Error('1RM barre invalide');if(s.mode==='competition'&&diff(s.competition,s.start)<0)throw Error('Compétition antérieure au début');if(!s.overrides||typeof s.overrides!=='object')throw Error('Blocs invalides');for(const v of Object.values(s.overrides))if(!Number.isInteger(v.sets)||v.sets<0||v.sets>8||!Number.isFinite(v.pct)||v.pct<.4||v.pct>1||!Number.isInteger(v.reps)||v.reps<1||v.reps>15)throw Error('Bloc invalide');const defaults=PHASE_DEFAULTS;s.phaseDays={...defaults,...(s.phaseDays||{})};let pd=s.phaseDays;if(!Object.keys(defaults).every(k=>Number.isInteger(pd[k])&&pd[k]>=0&&pd[k]<=180)||!(pd.intensify>pd.peak&&pd.peak>pd.taper&&pd.taper>pd.rest))throw Error('Phases invalides');
  if(s.events===undefined){s.events=[{id:'initial',name:'Régionaux All4',date:s.competition,type:'competition',goal:s.goal}];s.activeEventId='initial';}
  if(!Array.isArray(s.events)||s.events.length>100)throw Error('Calendrier invalide');const ids=new Set();
  s.events=s.events.map(e=>{if(!e||typeof e.id!=='string'||!e.id||ids.has(e.id)||typeof e.name!=='string'||!e.name.trim()||e.name.length>80||!validDate(e.date)||!['competition','milestone'].includes(e.type)||!(e.goal===null||Number.isFinite(e.goal)&&e.goal>=0&&e.goal<=3000))throw Error('Échéance invalide');ids.add(e.id);return {id:e.id,name:e.name.trim(),date:e.date,type:e.type,goal:e.goal};}).sort((a,b)=>a.date.localeCompare(b.date));
@@ -167,9 +168,9 @@ function warmups(s,b){
 }
 function offerAttempt(s,session,b,entry){
  if(s.prAttempts===false||session.phase.rest||session.phase.taper||session.phase.days!==null&&session.phase.days<=14||!['single','attempt'].includes(b.role)||!entry||entry.reps!==1||!Number.isFinite(entry.rpe)||entry.rpe>8.5)return null;
- const i=MOVES.indexOf(b.move),bw=LEST.has(b.move)?s.bw:0,ref=s.records[i],step=s.steps[i],total=ref+bw;
+ const i=MOVES.indexOf(b.move),bw=loadOffset(s,b.move),ref=s.records[i],step=s.steps[i],total=ref+bw;
  const attempts=session.blocks.filter(x=>x.move===b.move&&x.role==='attempt');if(attempts.length>=2||entry.kg>ref||entry.kg<b.kg)return null;
- const pct=(entry.kg+bw)/total;let kg,kind;
+ if(total<=0)return null;const pct=(entry.kg+bw)/total;let kg,kind;
  if(pct>=.955){kg=round(ref+step,step);if(kg<=ref)kg=round(ref+2*step,step);kind='Tentative PR';}
  else {if(entry.rpe>8)return null;kg=Math.min(ref,round(total*.97-bw,step));if(kg<=entry.kg)return null;kind='Single supplémentaire';}
  return {id:b.move.toLowerCase()+'-attempt-'+(attempts.length+1),move:b.move,kind,role:'attempt',sets:1,reps:1,kg,pct:Math.round((kg+bw)/total*1000)/10,rpe:kind==='Tentative PR'?9.5:8.5,rest:5,ref,bw,step,baseKg:kg};
