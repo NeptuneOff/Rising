@@ -1,5 +1,5 @@
-# RISING — 1.5.1
-Application de suivi et programmation du street lifting All4. Site statique en français, responsive, sans compte ni dépendance externe.
+# RISING — 2.2.0
+Application de suivi et programmation du street lifting All4. Site statique en français, responsive, utilisable hors connexion après mise en cache ; compte facultatif via Supabase.
 
 ## GitHub Pages
 1. Créer un dépôt GitHub nommé `Rising`.
@@ -9,7 +9,7 @@ Application de suivi et programmation du street lifting All4. Site statique en f
 5. Sur téléphone, ajouter le site à l'écran d'accueil si le navigateur le permet. Après un premier chargement réussi, l'app dispose d'un cache hors connexion sur HTTPS.
 
 ## Utilisation
-- Réglages : 1RM, poids de corps, incréments, objectifs, date cible et contenu des blocs modifiables. Par défaut : 30 novembre 2026 → 13 février 2027, All4 355 kg / cible 400 kg, SBD 410 kg.
+- Réglages : 1RM, poids de corps, incréments, objectifs, date cible et contenu des blocs modifiables. Par défaut : carnet Excel 420 kg, 36 séances et compétition du 13–14 février 2027, All4 de référence 360 kg / cible 420 kg.
 - Échéances : ajouter, modifier et supprimer plusieurs compétitions ou objectifs intermédiaires. Le bouton Cibler recalcule les phases autour de la compétition choisie ; les autres objectifs restent informatifs. Les seuils de phases sont modifiables dans Réglages.
 - Séances complètes : montées en gamme calculées pour chaque mouvement, échauffements à cocher, singles, back-offs force et volume ; bench/deadlift en rotation. Les échauffements ne comptent pas dans le tonnage du journal.
 - Tentatives facultatives : après un single maîtrisé, une proposition de montée à ~97 % puis, si la marge le permet, de nouveau PR. Maximum deux ajouts par mouvement et par séance, avant les back-offs ; désactivés dans les 14 derniers jours. Possibilité de refuser ou retirer une tentative non enregistrée. Les records sont confirmés manuellement. Aucun max obligatoire.
@@ -63,3 +63,8 @@ Le bouton « Charger le programme 420 kg » dans Séances importe les 36 séance
 
 ## RISING 2.1 — espace séance
 Le mode invité neuf charge directement le carnet 420 kg (37 séances, 664 lignes). Les anciennes sauvegardes invitées encore sur le programme par défaut 400 kg sont migrées sans suppression du journal ; les comptes distants conservent leurs données. Sur ordinateur (≥1100 px), la personnalisation hebdomadaire est à gauche et l’édition de séance à droite ; sur écran étroit, elles sont repliées. Le jour courant est ouvert et placé en premier dans le carnet, avec accès direct aux autres dates. Les prescriptions restent inchangées.
+
+## RISING 2.2 — audit UX
+Accès direct depuis l’accueil ; fragment `#plan?date=YYYY-MM-DD&session=...` conservant le jour. Le mode Focus suit les échauffements et séries dans l'ordre exact du carnet, avec annulation de la dernière validation, chronos persistants et retour à la vue complète. Le chrono est fixe à droite sur ordinateur (≥1100px), en bas sur mobile. Journal : filtres 4/12 semaines, par bloc ou séance, charge/reps prescrites et réalisées, singles observés et records confirmés, axe chronologique, tonnage SBD et SL séparés. Les écritures cloud non confirmées sont conservées dans une file locale par UUID de compte, sans jeton ni mot de passe ; après reconnexion, la révision distante est comparée avant reprise. Un conflit exige export/rechargement explicite et ne déclenche jamais une écriture forcée. La copie locale peut rester sur un appareil partagé après déconnexion : exporter et recharger du cloud si l’on souhaite l’abandonner. L’authentification reste nécessaire après rechargement. Les brouillons de série sont conservés en mémoire pendant les changements de vue, pas après fermeture. Les 664 prescriptions et le moteur restent inchangés.
+
+Les PR confirmés depuis 2.2 sont datés et consultables dans la courbe dédiée ; les anciens records restent affichés sans date inventée. Le CTA du jour démarre/reprend directement le mode Focus. Les ratios des tokens texte/secondaire/accent sur les surfaces principales des 20 thèmes sont vérifiés en test (4,5:1 minimum). Ce contrôle ne constitue pas un audit WCAG exhaustif.

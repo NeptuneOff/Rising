@@ -1,0 +1,7 @@
+(function(root){'use strict';
+function nextSteps(blocks,logs,warmups,rows,key){const result=[],seen=new Set();for(const b of blocks){const first=!seen.has(b.move);seen.add(b.move);if(b.planned||first)for(const u of rows(b)){const k=key(b,u);result.push({type:'warm',block:b,warm:u,key:k,done:!!warmups[k]});}const entries=logs(b)?.entries||[];for(let i=0;i<b.sets;i++)result.push({type:'work',block:b,index:i,done:entries.some(e=>e.set===i)});}return result;}
+function duration(blocks,rows){const seen=new Set();let seconds=0;for(const b of blocks){const first=!seen.has(b.move);seen.add(b.move);if(b.planned||first)for(const u of rows(b))seconds+=u.reps*4+u.rest*60;seconds+=b.sets*(b.reps*4+(b.planned?.restUnspecified?0:b.rest*60));}return Math.max(1,Math.round(seconds/60));}
+function status(x,today,active,done,total){if(x.key===active)return 'En cours';if(total>0&&done>=total)return 'Terminé';return x.date===today?'Aujourd’hui':x.date<today?'Passé':'À venir';}
+function timePosition(date,first,last){const t=d=>Date.parse(d+'T12:00:00Z');return first===last?0.5:(t(date)-t(first))/(t(last)-t(first));}
+function pendingDecision(local,remoteRevision){if(!local||!Number.isInteger(local.revision)||local.revision<0||!local.payload)return 'none';return local.revision===remoteRevision?'resume':'conflict';}
+const api={nextSteps,duration,status,timePosition,pendingDecision};if(typeof module!=='undefined')module.exports=api;else root.RisingUX=api;})(typeof window!=='undefined'?window:globalThis);
