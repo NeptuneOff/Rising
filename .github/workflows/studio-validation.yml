@@ -1,7 +1,7 @@
 name: Studio validation
 on:
   push:
-    branches: ['ui/rising-studio-1.6','feature/custom-planner-1.7','feature/session-blocks-1.8','feature/native-blocks-1.9','feature/regionaux-420-2.0']
+    branches: ['ui/rising-studio-1.6','feature/custom-planner-1.7','feature/session-blocks-1.8','feature/native-blocks-1.9','feature/regionaux-420-2.0','feature/workspace-2.1']
   pull_request:
     branches: [main]
 permissions:
@@ -36,9 +36,9 @@ jobs:
           node <<'JS'
           const { chromium } = require('playwright');
           const assert = require('node:assert/strict');
-          const fs = require('node:fs');
+          const fs = require('node:fs');const E=require('./engine.js'),P=require('./planner.js');
           (async () => {
-            const browser = await chromium.launch();
+            const browser = await chromium.launch();const legacy={version:1,settings:E.normalize({...E.DEFAULTS,goal:399}),planner:P.empty(),logs:{},snapshots:{},wellness:{},moves:{}};async function seed(page){await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));await page.addInitScript(st=>{if(!localStorage.getItem('rising.training.v1'))localStorage.setItem('rising.training.v1',JSON.stringify(st));},legacy);}async function openTools(session){const t=session.locator('.session-tools');if(await t.count())await t.evaluate(e=>e.open=true);}async function openWeek(page){await page.locator('.week-tools').evaluate(e=>e.open=true);}
             fs.mkdirSync('studio-screenshots', {recursive:true});
             const ids = ['volt','obsidian','cobalt','inferno','ultraviolet','jade','sakura','aurum','ocean','ember','arctic','porcelain','glacier','matcha','peach','lavender','rosewater','sand','mint','paper'];
             for (const viewport of [{width:1440,height:900},{width:390,height:844},{width:320,height:740}]) {
@@ -73,10 +73,10 @@ jobs:
             }
             const p = await browser.newPage({viewport:{width:390,height:844}});
             const errors=[];p.on('pageerror', e=>errors.push(e.message));
-            await p.goto('http://127.0.0.1:8000/#plan');
+            await seed(p);await p.goto('http://127.0.0.1:8000/#plan');
             await p.locator('details.session').first().waitFor();
             await p.locator('details.session').first().locator('summary').first().evaluate(el=>{el.parentElement.open=true});
-            const first=p.locator('details.session').first();
+            const first=p.locator('details.session').first();await openTools(first);
             const key=await first.getAttribute('data-session');
             const oldDate=await first.locator('[data-move-date]').inputValue();
             const options=await first.locator('[data-move-date] option').evaluateAll(a=>a.map(e=>e.value));
@@ -88,7 +88,7 @@ jobs:
             assert.equal(await moved.locator('[data-move-date]').inputValue(),newDate);
             assert.equal(await p.evaluate(k=>JSON.parse(localStorage.getItem('rising.training.v1')).moves[k],key),newDate);
             await p.reload();
-            await moved.evaluate(el=>el.open=true);
+            await moved.evaluate(el=>el.open=true);await openTools(moved);
             assert.equal(await moved.locator('[data-move-date]').inputValue(),newDate);
             await moved.locator('[data-action=session-start]').click();
             assert.equal(await moved.locator('[data-move-date]').count(),0);
@@ -106,13 +106,13 @@ jobs:
             await p.close();
             const q=await browser.newPage({viewport:{width:390,height:844}});
             const plannerErrors=[];q.on('pageerror',e=>plannerErrors.push(e.message));q.on('dialog',d=>d.accept());
-            await q.goto('http://127.0.0.1:8000/#plan');
-            await q.locator('[data-action=planner-mode]').click();
+            await seed(q);await q.goto('http://127.0.0.1:8000/#plan');
+            await openWeek(q);await q.locator('[data-action=planner-mode]').click();await openWeek(q);
             assert.equal(await q.locator('details.session').count(),0);
             await q.locator('details.planner-editor').first().locator('summary').click();
             await q.locator('#planner-session-form [name=title]').fill('Upper test');
             await q.locator('#planner-session-form button').click();
-            const custom=q.locator('details.session').first();await custom.waitFor();
+            const custom=q.locator('details.session').first();await custom.waitFor();await openTools(custom);
             await custom.locator('details.planner-editor').filter({has:q.locator('.planner-exercise-form')}).first().locator('summary').click();
             await custom.locator('[name=new-name]').fill('Curl pupitre test');
             await custom.locator('[name=kg]').fill('20');
@@ -128,19 +128,20 @@ jobs:
             assert.match(await q.locator('#app').innerText(),/Curl pupitre test/);
             assert.deepEqual(plannerErrors,[]);
             await q.close();
-            const z=await browser.newPage({viewport:{width:390,height:844}});z.on('dialog',d=>d.accept());const errorsZ=[];z.on('pageerror',e=>errorsZ.push(e.message));await z.goto('http://127.0.0.1:8000/#plan');await z.locator('details.session').first().waitFor();
+            const z=await browser.newPage({viewport:{width:390,height:844}});z.on('dialog',d=>d.accept());const errorsZ=[];z.on('pageerror',e=>errorsZ.push(e.message));await seed(z);await z.goto('http://127.0.0.1:8000/#plan');await z.locator('details.session').first().waitFor();
             const one=z.locator('details.session').first(),two=z.locator('details.session').nth(1),key1=await one.getAttribute('data-session'),key2=await two.getAttribute('data-session'),d1=await one.locator('[data-move-date]').inputValue(),d2=await two.locator('[data-move-date]').inputValue();
-            await one.evaluate(e=>e.open=true);await one.locator('[data-move-date]').selectOption(d2);await one.locator('[data-action=move-session]').click();
+            await one.evaluate(e=>e.open=true);await openTools(one);await one.locator('[data-move-date]').selectOption(d2);await one.locator('[data-action=move-session]').click();
             const src=z.locator('details.session[data-session="'+key1+'"]'),dst=z.locator('details.session[data-session="'+key2+'"]');assert.equal(await src.locator('[data-move-date]').inputValue(),d2);assert.equal(await dst.locator('[data-move-date]').inputValue(),d1);
-            await src.evaluate(e=>e.open=true);await src.locator('.arrange-editor > summary').click();const check=src.locator('.arrange-form input[name=blocks]').first(),bid=await check.inputValue();await check.check();await src.locator('.arrange-form [name=group-name]').fill('Bloc test');await src.locator('button[value=save-group]').click();
+            await src.evaluate(e=>e.open=true);await openTools(src);await src.locator('.arrange-editor > summary').click();const check=src.locator('.arrange-form input[name=blocks]').first(),bid=await check.inputValue();await check.check();await src.locator('.arrange-form [name=group-name]').fill('Bloc test');await src.locator('button[value=save-group]').click();
             assert.ok(await z.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('rising.training.v1')).planner.groups).some(g=>g.title==='Bloc test')));
             const beforeOrder=await src.locator('.arrange-form input[name=blocks]').evaluateAll(es=>es.map(e=>e.value));await src.locator('[data-action=arrange-down]').first().click();const afterOrder=await src.locator('.arrange-form input[name=blocks]').evaluateAll(es=>es.map(e=>e.value));assert.equal(afterOrder[1],beforeOrder[0]);await src.locator('.arrange-form input[name=blocks][value="'+bid+'"]').check();await src.locator('.arrange-form [name=target]').selectOption(key2);await src.locator('button[value=transfer]').click();
             assert.equal(await src.locator('[data-block="'+bid+'"]').count(),0);assert.equal(await dst.locator('[data-block="'+bid+'"]').count(),1);
-            await z.reload();assert.equal(await dst.locator('[data-block="'+bid+'"]').count(),1);await dst.evaluate(e=>e.open=true);await dst.locator('.arrange-editor > summary').click();await dst.locator('.group-insert-form button').click();assert.ok(await dst.locator('[data-block^="m-"]').count()>0);await z.locator('.group-library > summary').click();await z.locator('.group-create-form [name=title]').fill('Bloc vierge');await z.locator('.group-create-form button').click();const newGroup=z.locator('.group-library details[data-group]').filter({hasText:'Bloc vierge'});await newGroup.locator('[name=new-name]').fill('Curl test bloc');await newGroup.locator('[name=kg]').fill('12');await newGroup.locator('.group-exercise-form button[type=submit]').click();assert.match(await newGroup.innerText(),/Curl test bloc/);assert.deepEqual(errorsZ,[]);await z.close();
-            const n=await browser.newPage({viewport:{width:390,height:844}});n.on('dialog',d=>d.accept());const errorsN=[];n.on('pageerror',e=>errorsN.push(e.message));await n.goto('http://127.0.0.1:8000/#plan');await n.locator('details.session').first().waitFor();
-            const th=n.locator('details.session').nth(2),k=await th.getAttribute('data-session');await th.evaluate(e=>e.open=true);const friday=(await th.locator('[data-move-date] option').evaluateAll(a=>a.map(e=>e.value))).find(d=>new Date(d+'T12:00:00Z').getUTCDay()===5);assert.ok(friday);await th.locator('[data-move-date]').selectOption(friday);await th.locator('[data-action=move-session]').click();
-            const movedN=n.locator('details.session[data-session="'+k+'"]');await movedN.evaluate(e=>e.open=true);await movedN.locator('.native-editor > summary').click();for(const id of ['traction-force','muscleup-force','squat-volume'])await movedN.locator('[name=recipe][value="'+id+'"]').check();await movedN.locator('.native-compose-form button[type=submit]').click();assert.equal(await movedN.locator('[data-block=tr-single]').count(),1);assert.equal(await movedN.locator('[data-block=mu-single]').count(),1);assert.equal(await movedN.locator('[data-block=sq-vol]').count(),1);assert.equal(await movedN.locator('[data-block=di-vol]').count(),0);await n.reload();assert.equal(await movedN.locator('[data-block=tr-single]').count(),1);await n.locator('#accountLink').click();await n.locator('#cloud-form').waitFor();await n.locator('#cloud-signup-form').waitFor({state:'attached'});assert.equal(await n.locator('#cloud-signup-form').count(),1);assert.equal(await n.locator('[data-action=cloud-google]').count(),1);assert.deepEqual(errorsN,[]);await n.close();
-            const c=await browser.newPage({viewport:{width:390,height:844}});c.on('dialog',d=>d.accept());const errorsC=[];c.on('pageerror',e=>errorsC.push(e.message));await c.goto('http://127.0.0.1:8000/#plan');await c.locator('[data-action=campaign-load]').click();await c.locator('.campaign-panel .pill').filter({hasText:'Chargée'}).waitFor();const payload=await c.evaluate(()=>JSON.parse(localStorage.getItem('rising.training.v1')));assert.equal(payload.settings.goal,420);assert.equal(Object.keys(payload.planner.sessions).length,37);assert.equal(payload.settings.slBasis,'lest');assert.equal(payload.logs&&Object.keys(payload.logs).length,0);const sx=c.locator('details.session[data-session="2026-12-10|c-r420-20261210"]');await c.locator('[data-action=week][data-delta="1"]').first().waitFor();for(let i=0;i<12&&await sx.count()===0;i++){const back=c.locator('[data-action=week][data-delta="-1"]');if(await back.isDisabled())break;await back.click();}if(await sx.count()===0)await c.locator('[data-action=week][data-delta="1"]').click();await sx.waitFor({state:'attached'});await sx.evaluate(el=>el.open=true);assert.ok(await sx.locator('[data-warmup]').count()>0);assert.match(await sx.innerText(),/47[,.]5/);await sx.locator('[data-work-check]').first().check();await c.reload();assert.equal(await c.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('rising.training.v1')).logs).length),1);assert.deepEqual(errorsC,[]);await c.close();
+            await z.reload();assert.equal(await dst.locator('[data-block="'+bid+'"]').count(),1);await dst.evaluate(e=>e.open=true);await openTools(dst);await dst.locator('.arrange-editor > summary').click();await dst.locator('.group-insert-form button').click();assert.ok(await dst.locator('[data-block^="m-"]').count()>0);await openWeek(z);await z.locator('.group-library > summary').click();await z.locator('.group-create-form [name=title]').fill('Bloc vierge');await z.locator('.group-create-form button').click();const newGroup=z.locator('.group-library details[data-group]').filter({hasText:'Bloc vierge'});await newGroup.locator('[name=new-name]').fill('Curl test bloc');await newGroup.locator('[name=kg]').fill('12');await newGroup.locator('.group-exercise-form button[type=submit]').click();assert.match(await newGroup.innerText(),/Curl test bloc/);assert.deepEqual(errorsZ,[]);await z.close();
+            const n=await browser.newPage({viewport:{width:390,height:844}});n.on('dialog',d=>d.accept());const errorsN=[];n.on('pageerror',e=>errorsN.push(e.message));await seed(n);await n.goto('http://127.0.0.1:8000/#plan');await n.locator('details.session').first().waitFor();
+            const th=n.locator('details.session').nth(2),k=await th.getAttribute('data-session');await th.evaluate(e=>e.open=true);await openTools(th);const friday=(await th.locator('[data-move-date] option').evaluateAll(a=>a.map(e=>e.value))).find(d=>new Date(d+'T12:00:00Z').getUTCDay()===5);assert.ok(friday);await th.locator('[data-move-date]').selectOption(friday);await th.locator('[data-action=move-session]').click();
+            const movedN=n.locator('details.session[data-session="'+k+'"]');await movedN.evaluate(e=>e.open=true);await openTools(movedN);await movedN.locator('.native-editor > summary').click();for(const id of ['traction-force','muscleup-force','squat-volume'])await movedN.locator('[name=recipe][value="'+id+'"]').check();await movedN.locator('.native-compose-form button[type=submit]').click();assert.equal(await movedN.locator('[data-block=tr-single]').count(),1);assert.equal(await movedN.locator('[data-block=mu-single]').count(),1);assert.equal(await movedN.locator('[data-block=sq-vol]').count(),1);assert.equal(await movedN.locator('[data-block=di-vol]').count(),0);await n.reload();assert.equal(await movedN.locator('[data-block=tr-single]').count(),1);await n.locator('#accountLink').click();await n.locator('#cloud-form').waitFor();await n.locator('#cloud-signup-form').waitFor({state:'attached'});assert.equal(await n.locator('#cloud-signup-form').count(),1);assert.equal(await n.locator('[data-action=cloud-google]').count(),1);assert.deepEqual(errorsN,[]);await n.close();
+            for(const viewport of [{width:1440,height:900},{width:390,height:844},{width:320,height:740}]){
+              const c=await browser.newPage({viewport});const errorsC=[];c.on('pageerror',e=>errorsC.push(e.message));await c.clock.setFixedTime(new Date('2026-12-10T12:00:00Z'));await c.goto('http://127.0.0.1:8000/#plan');const sx=c.locator('details.session[data-session="2026-12-10|c-r420-20261210"]');await sx.waitFor();assert.equal(await c.locator('details.session').first().getAttribute('data-session'),'2026-12-10|c-r420-20261210');assert.equal(await sx.evaluate(e=>e.open),true);assert.equal(await c.locator('.week-tools').evaluate(e=>e.open),viewport.width>=1100);assert.equal(await sx.locator('.session-tools').evaluate(e=>e.open),viewport.width>=1100);const payload=await c.evaluate(()=>JSON.parse(localStorage.getItem('rising.training.v1')));assert.equal(payload.settings.goal,420);assert.equal(Object.keys(payload.planner.sessions).length,37);assert.equal(payload.settings.slBasis,'lest');assert.equal(await sx.locator('[data-warmup]').count()>0,true);assert.match(await sx.locator('.session-training').innerText(),/47[,.]5/);assert.match(await sx.locator('.session-training').innerText(),/\+10 kg/);assert.ok(await c.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));const boxes=await c.evaluate(()=>{const rect=s=>document.querySelector(s).getBoundingClientRect();return {left:rect('.week-tools-wrap').x,mid:rect('.session-training').x,right:rect('.session-tools').x,trainTop:rect('.session-training').top,toolsTop:rect('.session-tools').top};});if(viewport.width>=1100){assert.ok(boxes.left<boxes.mid&&boxes.mid<boxes.right);assert.ok(Math.abs(boxes.trainTop-boxes.toolsTop)<5);}await c.screenshot({path:'studio-screenshots/workspace-'+viewport.width+'.png',animations:'disabled'});await sx.locator('[data-work-check]').first().check();await c.reload();assert.equal(await c.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('rising.training.v1')).logs).length),1);assert.deepEqual(errorsC,[]);await c.close();}
             await browser.close();
             console.log('60 theme/viewport combinations and navigation checks passed');
           })().catch(e=>{console.error(e);process.exit(1)});
