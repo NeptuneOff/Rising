@@ -90,3 +90,71 @@ const a=E.target({...st.settings,slBasis:'lest'},{move:'Traction',pct:.8,role:'f
 {const P=require('./planner.js'),R=require('./regionaux.js'),st={version:1,settings:E.normalize(E.DEFAULTS),planner:P.empty(),logs:{},snapshots:{},wellness:{},moves:{}},fresh=R.defaultState(st),key=d=>d+'|c-r420-'+d.replaceAll('-',''),mon=key('2026-12-21'),tue=key('2026-12-22'),old=E.clone(fresh);for(const d of Object.values({"2026-12-21":{"date":"2026-12-21","title":"Traction / muscle-up force","rows":[["Traction","Échauffement",1,"5",0,0,"",1],["Traction","Échauffement",1,"3",20,23.5,"",1],["Traction","Échauffement",1,"2",40,47.1,"",1],["Traction","Échauffement",1,"1",55,64.7,"",2],["Traction","Échauffement",1,"1",65,76.5,"",3],["Traction","Échauffement",1,"1",75,88.2,"",3],["Traction","Single",1,"1",77.5,91.2,"8",4],["Traction","Back-off",3,"3",65,76.5,"8",4],["Traction","Back-off",2,"5",47.5,55.9,"7",3],["Muscle-up","Échauffement",1,"2",0,0,"",1],["Muscle-up","Échauffement",1,"1",5,20,"",1],["Muscle-up","Échauffement",1,"1",10,40,"",1],["Muscle-up","Échauffement",1,"1",15,60,"",2],["Muscle-up","Single",1,"1",21.25,85,"8",4],["Muscle-up","Back-off",3,"2",15,60,"7.5",3],["Rowing poitrine appuyée","Échauffement",1,"12","Léger",null,"",1],["Rowing poitrine appuyée","Renforcement",2,"10","Libre",null,"6",1.5],["Curl marteau","Échauffement",1,"12","Léger",null,"",1],["Curl marteau","Renforcement",2,"12","Libre",null,"6",1.5]]},"2026-12-22":{"date":"2026-12-22","title":"Dips force / squat volume","rows":[["Dips","Échauffement",1,"6",0,0,"",1],["Dips","Échauffement",1,"3",30,25,"",1.5],["Dips","Échauffement",1,"2",60,50,"",2],["Dips","Échauffement",1,"1",80,66.7,"",2.5],["Dips","Échauffement",1,"1",90,75,"",3],["Dips","Single",1,"1",100,83.3,"7",4],["Dips","Back-off",3,"3",85,70.8,"7.5",3],["Squat","Échauffement",1,"8",20,13.3,"",1],["Squat","Échauffement",1,"5",60,40,"",1.5],["Squat","Échauffement",1,"3",90,60,"",2],["Squat","Échauffement",1,"1",100,66.7,"",2],["Squat","Volume",3,"4",110,73.3,"7",3],["Leg curl assis","Renforcement",2,"10","Libre",null,"6",1.5],["Pallof press","Renforcement",2,"10/côté","Libre",null,"6",1.5]]}}))old.planner.sessions[key(d.date)]={date:d.date,title:d.title,blocks:R.blocks(old.planner,d)};const next=R.upgradeCampaign(old);assert.ok(next.planner.sessions[mon]);assert.deepEqual(next.planner.sessions,fresh.planner.sessions);assert.deepEqual(next.settings,old.settings);assert.equal(R.upgradeCampaign(next),next);const work=next.planner.sessions[tue].blocks;assert.equal(work.filter(b=>!b.planned.optional).reduce((a,b)=>a+b.sets,0),8);assert.deepEqual([...new Set(work.map(b=>b.move))],['Dips','Squat','Leg curl assis','Pallof press']);for(const key of [mon,tue]){const locked=E.clone(old);locked.snapshots[key]={marker:true};assert.deepEqual(R.upgradeCampaign(locked).planner.sessions[key],locked.planner.sessions[key]);}const noMonday=E.clone(old);delete noMonday.planner.sessions[mon];assert.deepEqual(R.upgradeCampaign(noMonday).planner.sessions,fresh.planner.sessions);console.log('All4 réparti lundi et mardi : migration ciblée OK');}
 
 {const P=require('./planner.js'),R=require('./regionaux.js'),st={version:1,settings:E.normalize(E.DEFAULTS),planner:P.empty(),logs:{},snapshots:{},wellness:{},moves:{}},fresh=R.defaultState(st),mon='2026-12-21|c-r420-20261221',tue='2026-12-22|c-r420-20261222',legacy=E.clone(fresh),old={"date":"2026-12-22","title":"All4 / force et volume","rows":[["Muscle-up","Échauffement",1,"2",0,0,"",1],["Muscle-up","Échauffement",1,"1",5,20,"",1],["Muscle-up","Échauffement",1,"1",10,40,"",1],["Muscle-up","Échauffement",1,"1",15,60,"",2],["Muscle-up","Single",1,"1",21.25,85,"8",4],["Muscle-up","Back-off",2,"2",15,60,"7.5",3],["Traction","Échauffement",1,"5",0,0,"",1],["Traction","Échauffement",1,"3",20,23.5,"",1],["Traction","Échauffement",1,"2",40,47.1,"",1],["Traction","Échauffement",1,"1",55,64.7,"",2],["Traction","Échauffement",1,"1",65,76.5,"",3],["Traction","Échauffement",1,"1",75,88.2,"",3],["Traction","Single",1,"1",77.5,91.2,"8",4],["Traction","Back-off",3,"3",65,76.5,"8",4],["Dips","Échauffement",1,"6",0,0,"",1],["Dips","Échauffement",1,"3",30,25,"",1.5],["Dips","Échauffement",1,"2",60,50,"",2],["Dips","Échauffement",1,"1",80,66.7,"",2.5],["Dips","Échauffement",1,"1",90,75,"",3],["Dips","Single",1,"1",100,83.3,"7",4],["Dips","Back-off",3,"3",85,70.8,"7.5",3],["Squat","Échauffement",1,"8",20,13.3,"",1],["Squat","Échauffement",1,"5",60,40,"",1.5],["Squat","Échauffement",1,"3",90,60,"",2],["Squat","Échauffement",1,"1",100,66.7,"",2],["Squat","Volume",3,"4",110,73.3,"7",3],["Pallof press","Renforcement",2,"10/côté","Libre",null,"6",1.5,{"optional":true}]]};delete legacy.planner.sessions[mon];legacy.planner.sessions[tue]={date:old.date,title:old.title,blocks:R.blocks(legacy.planner,old)};assert.deepEqual(R.upgradeCampaign(legacy).planner.sessions,fresh.planner.sessions);const b=legacy.planner.sessions[tue].blocks[0],entry={set:0,kg:21.25,reps:1,rpe:8};legacy.logs[tue+'|'+b.id]={sessionKey:tue,blockId:b.id,date:old.date,move:b.move,entries:[entry]};legacy.snapshots[tue]=P.session(legacy.planner,tue,77,{});legacy.wellness[tue]={warmups:{[b.id+'|0|2']:true}};const next=R.upgradeCampaign(legacy);assert.deepEqual(next.planner.sessions,fresh.planner.sessions);assert.deepEqual(next.logs[mon+'|'+b.id].entries,[entry]);assert.equal(next.logs[mon+'|'+b.id].date,'2026-12-21');assert.equal(next.snapshots[mon].blocks.length,4);assert.deepEqual(next.wellness[mon],legacy.wellness[tue]);assert.ok(!next.logs[tue+'|'+b.id]);assert.ok(!next.snapshots[tue]);assert.equal(R.upgradeCampaign(next),next);const unsafe=E.clone(legacy);unsafe.logs[tue+'|'+legacy.planner.sessions[tue].blocks[4].id]={marker:true};assert.equal(R.upgradeCampaign(unsafe),unsafe);console.log('Migration All4 2.3.10, journal de traction préservé et conflits bloqués OK');}
+
+// Browser persistence must use Supabase's rotating session, not a Google grant.
+(async()=>{
+ const C=require('./cloud.js'),cfg={url:'https://test-project.supabase.co',key:'sb_publishable_test'};
+ const data=new Map(),storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ let step=0,mode='ok',release;
+ const response=(json,status=200)=>new Response(JSON.stringify(json),{status});
+ const fetcher=async(url,{body,headers})=>{
+  const grant=new URL(url).searchParams.get('grant_type');
+  if(url.includes('/logout')){
+   assert.equal(data.size,0);
+   if(mode==='offline')throw Error('offline');
+   return response({});
+  }
+  if(url.includes('/rest/')){
+   assert.equal(headers.Authorization,'Bearer a-'+step);
+   if(mode==='force'){mode='ok';return response({},401);}
+   return response([{revision:1,payload:{}}]);
+  }
+  if(grant==='refresh_token'){
+   assert.deepEqual(JSON.parse(body),{refresh_token:'r-'+step});
+   if(mode==='delay')await new Promise(r=>{release=r;});
+   if(mode==='offline')throw Error('offline');
+   if(mode==='revoked')return response({error_code:'refresh_token_not_found'},400);
+   if(mode==='rate')return response({},429);
+  }
+  step++;
+  return response({access_token:'a-'+step,refresh_token:'r-'+step,expires_in:3600,provider_token:'not-for-storage',
+   user:{id:mode==='changed'?'different':'sample',email:'mock@example.test',app_metadata:{providers:['google']}}});
+ };
+ const make=()=>C.create(cfg,fetcher,storage);
+ const first=make();
+ assert.equal(await first.restore(),false);
+ await first.exchange('tmp-code','verifier');
+ const key=first.storageKey;
+ assert.deepEqual(Object.keys(JSON.parse(data.get(key))).sort(),['id','refresh','tag']);
+ assert.equal(data.size,1);
+ const resumed=make();
+ assert.equal(await resumed.restore(),true);
+ assert.equal(resumed.identity().email,'mock@example.test');
+ assert.equal(JSON.parse(data.get(key)).refresh,'r-2');
+ mode='force';await resumed.load();
+ assert.equal(JSON.parse(data.get(key)).refresh,'r-3');
+ for(const m of ['offline','rate']){
+  mode=m;await assert.rejects(make().restore());assert.equal(data.has(key),true);
+ }
+ mode='ok';const fresh=make();await fresh.restore();
+ mode='offline';await assert.rejects(fresh.logout());
+ assert.equal(await make().restore(),false);
+ await assert.rejects(resumed.load(),C.SessionEnded);
+ for(const m of ['changed','revoked']){
+  mode='ok';await make().exchange('tmp','verifier');
+  mode=m;await assert.rejects(make().restore(),C.SessionEnded);
+  assert.equal(data.size,0);
+ }
+ mode='ok';const active=make();await active.exchange('tmp','verifier');
+ mode='delay';const late=make().restore();
+ while(!release)await new Promise(r=>setTimeout(r,1));
+ await active.logout();release();await assert.rejects(late,C.SessionEnded);
+ assert.equal(data.size,0);
+ data.set(key,'{broken');assert.equal(await make().restore(),false);assert.equal(data.size,0);
+ const privateWindow=C.create(cfg,fetcher,{setItem(){throw Error('blocked');}});
+ await privateWindow.exchange('tmp','verifier');assert.equal(privateWindow.persistent(),false);
+ assert.equal(privateWindow.identity().id,'sample');
+ const password=make();await password.login('someone','test-only');
+ assert.equal(password.persistent(),false);assert.equal(data.size,0);
+ console.log('Google persistence, refresh, offline, isolation, revocation and logout OK');
+})().catch(e=>{console.error(e);process.exitCode=1;});
