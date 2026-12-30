@@ -158,3 +158,21 @@ const a=E.target({...st.settings,slBasis:'lest'},{move:'Traction',pct:.8,role:'f
  assert.equal(password.persistent(),false);assert.equal(data.size,0);
  console.log('Google persistence, refresh, offline, isolation, revocation and logout OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+// Regional plans use the account calendar, including Sundays outside the original dates.
+{
+ const R=require('./regionaux.js'),P=require('./planner.js');
+ const p=P.empty(),key='2027-02-07|c-r420-20270207';
+ const meet={key,date:'2027-02-07',blocks:[{planned:{kind:'Essai 1'}}]};
+ p.sessions[key]=meet;
+ assert.ok(R.isSession(key));
+ assert.ok(R.isWeek('2027-02-01',p));
+ assert.equal(R.isWeek('2027-02-08',p),false);
+ assert.ok(R.isMeet(meet));
+ assert.equal(R.isMeet({...meet,blocks:[{planned:{kind:'Technique'}}]}),false);
+ assert.equal(R.isSession('2027-02-07|c-r420-20270213'),false);
+ assert.equal(R.isSession('2027-02-30|c-r420-20270230'),false);
+ assert.equal(R.isSession('2027-02-07|c-personal'),false);
+ assert.equal(R.isSession(null),false);
+ console.log('Rescheduled competition, calendar weeks and session identity OK');
+}

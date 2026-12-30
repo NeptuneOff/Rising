@@ -8,7 +8,18 @@ const legacyRegional=e=>e.id!==ID&&e.type==='competition'&&e.date===REGIONAL_DAT
 const regionalEvents=events=>[...events.filter(e=>e.id!==ID&&!legacyRegional(e)),regionalEvent()];
 function blocks(p,session){let out=[],pending=[],lastMove='';for(const [rawMove,kind,sets,reps,kg,pct,rpe,rest,opts={}] of session.rows){const move=P.addName(p,rawMove.replace(/\*$/,'')),guard=rawMove.endsWith('*'),num=parseInt(reps,10),side=String(reps).includes('/côté'),label=typeof kg==='string'?kg:'',load=typeof kg==='number'?kg:0;if(move!==lastMove&&pending.length)throw Error('Échauffement sans exercice');lastMove=move;if(kind==='Échauffement'){for(let i=0;i<sets;i++)pending.push({kg:load,reps:num,rest:rest??1,side,label,pct,guard});continue;}const item=P.spec({id:opts.id||('m-r420-'+session.date.replaceAll('-','')+'-'+out.length),move,sets,reps:num,kg:load,rpe:rpe?Number(rpe.split('–').at(-1)):8,rest:rest??5,bodyweight:opts.bodyweight===true,planned:{kind,pct,rpeText:rpe,restUnspecified:rest===null,side,label,guard,warmups:pending,...(opts.optional?{optional:true}:{}),...(opts.durationSeconds?{durationSeconds:opts.durationSeconds}:{})}});out.push(item);pending=[];}if(pending.length)throw Error('Échauffement orphelin');return out;}
 function prepare(state,occupiedDates=[]){const p=P.normalize(state.planner),occupied=new Set(occupiedDates),weeks=new Set(DAYS.map(d=>E.monday(d.date)));if(p.campaign===ID)throw Error('Préparation déjà chargée');let inserted=0,overlap=0;for(const d of DAYS){if(occupied.has(d.date))overlap++;const key=P.create(p,d.date,d.title,'r420-'+d.date.replaceAll('-',''));p.sessions[key].blocks=blocks(p,d);inserted++;}for(const m of weeks)p.weeks[m]='manual';p.campaign=ID;const old=state.settings,events=regionalEvents(old.events);const settings=E.normalize({...old,start:old.start>'2026-12-07'?'2026-12-07':old.start,mode:'competition',competition:REGIONAL_DATE,goal:GOAL,targets:TARGETS.slice(),slBasis:'lest',events,activeEventId:ID});return {planner:p,settings,inserted,overlap};}
-const isSession=key=>key==='2026-12-21|c-r420-20261221'||DAYS.some(d=>key===d.date+'|c-r420-'+d.date.replaceAll('-',''));const isWeek=day=>DAYS.some(d=>E.monday(d.date)===day);
+// Account calendars can be rescheduled independently of the bundled template.
+function isSession(key){
+ const day=typeof key==='string'&&key.slice(0,10);
+ return E.validDate(day)&&key===day+'|c-r420-'+day.replaceAll('-','');
+}
+function isWeek(monday,planner){
+ if(!planner)return DAYS.some(d=>E.monday(d.date)===monday);
+ return Object.keys(planner.sessions).some(key=>isSession(key)&&E.monday(key.slice(0,10))===monday);
+}
+function isMeet(session){
+ return isSession(session.key)&&session.blocks.some(b=>b.planned?.kind==='Essai 1');
+}
 function defaultState(state){const initial={...state,settings:E.normalize({...state.settings,start:'2026-12-07',records:RECORDS.slice(),bw:77})};const result=prepare(initial);return {...initial,settings:result.settings,planner:result.planner};}
 const FRIDAY='2026-12-18',FRIDAY_KEY=FRIDAY+'|c-r420-20261218';
 function upgradeFriday(state){const old=state.planner;if(old.campaign!==ID||old.sessions[FRIDAY_KEY])return state;
@@ -121,4 +132,4 @@ function upgradeCampaign(state){return upgradeRegionalGoal(upgradeSplitTuesday(u
 
 
 function upgradeGuest(state){if(state.planner.campaign)return upgradeCampaign(state);if(state.settings.mode!=='competition'||state.settings.competition!=='2027-02-13'||state.settings.goal!==400)return state;const result=prepare(state);return {...state,settings:result.settings,planner:result.planner};}
-const api={ID,DAYS,RECORDS,TARGETS,GOAL,blocks,prepare,isSession,isWeek,defaultState,upgradeGuest,upgradeCampaign};if(typeof module!=='undefined')module.exports=api;else root.RisingRegionaux=api;})(typeof window!=='undefined'?window:globalThis);
+const api={ID,DAYS,RECORDS,TARGETS,GOAL,blocks,prepare,isSession,isWeek,isMeet,defaultState,upgradeGuest,upgradeCampaign};if(typeof module!=='undefined')module.exports=api;else root.RisingRegionaux=api;})(typeof window!=='undefined'?window:globalThis);
